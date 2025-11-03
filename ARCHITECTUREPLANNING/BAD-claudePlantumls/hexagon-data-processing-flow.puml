@@ -1,0 +1,227 @@
+@startuml HexagonDataProcessingFlow
+!define STEP_COLOR #FFE66D
+!define DATA_COLOR #95E1D3
+!define STORAGE_COLOR #A8E6CF
+!define API_COLOR #4ECDC4
+
+skinparam linetype ortho
+title Meter Data Processing Flow: Initial Processing in Each Hexagon
+
+' ============================================================================
+' INPUT STAGE
+' ============================================================================
+rectangle "1. UNIFIED INGESTION" as Stage1 {
+    rectangle "Mixed Event Stream" as MixedInput {
+        rectangle "Event 1: {\n  type: 'meter.reading',\n  meterId: '12345',\n  consumption: 45.2,\n  timestamp: '2024-10-26T10:30:00Z',\n  deviceHealth: 'OK'\n}" as ReadingEvent
+
+        rectangle "Event 2: {\n  type: 'meter.config',\n  meterId: '12345',\n  firmwareVersion: 'v2.1.0',\n  location: 'Building A'\n}" as ConfigEvent
+    }
+}
+
+' ============================================================================
+' GATEWAY DECOMPOSITION STAGE
+' ============================================================================
+rectangle "2. GATEWAY DECOMPOSITION" as Stage2 {
+    rectangle "Request Router" as Router {
+        rectangle "Parse incoming\nevents" as Parse
+        rectangle "Identify\nevent type" as Identify
+        rectangle "Route to\nappropriate\nhexagon" as Route
+    }
+
+    rectangle "Data Split Result" as SplitResult {
+        rectangle "→ Meter Data Stream\n(readings, metrics, quality)" as DataStream
+        rectangle "→ Meter Management Stream\n(config, health, firmware)" as MgmtStream
+    }
+}
+
+' ============================================================================
+' METER DATA HEXAGON - INITIAL PROCESSING
+' ============================================================================
+rectangle "3A. METER DATA HEXAGON - FIRST PROCESS" as Stage3A {
+    rectangle "Input Adapter" as DataInput {
+        rectangle "Receive decomposed\nmeter readings" as ReceiveReading
+    }
+
+    rectangle "Application Service Layer" as DataAppLayer {
+        rectangle "MeterDataAnalytics.processReading()" as ProcessReading {
+            rectangle "1. Validate input\n   - Check schema\n   - Verify meterId\n   - Check timestamp" as V1
+            rectangle "2. Normalize data\n   - Convert units\n   - Apply calibration\n   - Handle precision" as V2
+            rectangle "3. Enrich data\n   - Add metadata\n   - Calculate derivatives\n   - Flag anomalies" as V3
+        }
+    }
+
+    rectangle "Domain Model Layer" as DataDomain {
+        rectangle "Consumption Entity" as ConsumptionEntity {
+            rectangle "- meterId\n- value\n- unit (kWh)\n- timestamp\n- quality metrics" as ConsFields
+        }
+    }
+
+    rectangle "Secondary Port: TimeSeriesRepository" as DataPort {
+        rectangle "save(consumption)" as SaveMethod
+    }
+
+    rectangle "Adapter: TimeSeriesAdapter" as DataAdapter {
+        rectangle "Convert Entity → DB Schema\nInfluxDB write payload" as ConvertData
+    }
+
+    rectangle "Time-Series Database" as TSDB {
+        rectangle "INSERT INTO measurements\nWHERE meterId=12345\nAND timestamp=2024-10-26T10:30:00Z\nVALUES consumption=45.2" as SaveData
+    }
+
+    rectangle "Output: Direct to Frontend (First Process)" as DataOutput {
+        rectangle "REST Endpoint: /api/meters/data/{meterId}\nResponse: {\n  meterId: '12345',\n  currentConsumption: 45.2,\n  unit: 'kWh',\n  timestamp: '2024-10-26T10:30:00Z',\n  quality: 'HIGH'\n}" as DataResponse
+    }
+}
+
+' ============================================================================
+' METER MANAGEMENT HEXAGON - INITIAL PROCESSING
+' ============================================================================
+rectangle "3B. METER MANAGEMENT HEXAGON - FIRST PROCESS" as Stage3B {
+    rectangle "Input Adapter" as MgmtInput {
+        rectangle "Receive decomposed\nmanagement events" as ReceiveMgmt
+    }
+
+    rectangle "Application Service Layer" as MgmtAppLayer {
+        rectangle "MeterManagementService.processDeviceEvent()" as ProcessMgmt {
+            rectangle "1. Validate config\n   - Schema validation\n   - Dependency checks\n   - Version compatibility" as M1
+            rectangle "2. Apply changes\n   - Update device state\n   - Store configuration\n   - Log change history" as M2
+            rectangle "3. Assess health\n   - Run health checks\n   - Evaluate thresholds\n   - Generate alerts" as M3
+        }
+    }
+
+    rectangle "Domain Model Layer" as MgmtDomain {
+        rectangle "MeterDevice Entity" as DeviceEntity {
+            rectangle "- meterId\n- firmwareVersion\n- location\n- lastSeen\n- healthStatus" as DeviceFields
+        }
+    }
+
+    rectangle "Secondary Port: DeviceRepository" as MgmtPort {
+        rectangle "save(device)" as SaveDeviceMethod
+    }
+
+    rectangle "Adapter: RelationalAdapter" as MgmtAdapter {
+        rectangle "Convert Entity → PostgreSQL Schema\nPrepare INSERT/UPDATE statement" as ConvertMgmt
+    }
+
+    rectangle "Relational Database" as RDB {
+        rectangle "UPDATE devices\nSET firmwareVersion='v2.1.0',\n    lastSeen=NOW()\nWHERE meterId='12345'" as UpdateData
+    }
+
+    rectangle "Output: Direct to Frontend (First Process)" as MgmtOutput {
+        rectangle "REST Endpoint: /api/meters/management/{meterId}\nResponse: {\n  meterId: '12345',\n  firmwareVersion: 'v2.1.0',\n  location: 'Building A',\n  healthStatus: 'OK',\n  lastSeen: '2024-10-26T10:30:00Z'\n}" as MgmtResponse
+    }
+}
+
+' ============================================================================
+' ASYNC PUBLISHING
+' ============================================================================
+rectangle "4. ASYNC EVENT PUBLISHING" as Stage4 {
+    rectangle "Event Emission" as EventEmit {
+        rectangle "Data Hexagon publishes:\n- MeterReadingProcessed\n- AnomalyDetected (if applicable)" as DataEvents
+        rectangle "Mgmt Hexagon publishes:\n- DeviceConfigUpdated\n- HealthStatusChanged (if applicable)" as MgmtEvents
+    }
+
+    rectangle "Message Queue" as Queue {
+        rectangle "RabbitMQ/Kafka\nEvent Topics" as Topics
+    }
+
+    rectangle "Downstream Consumers" as Consumers {
+        rectangle "- Analytics service\n- Reporting service\n- Notification service\n- Other hexagons" as ConsumerList
+    }
+}
+
+' ============================================================================
+' FRONTEND AGGREGATION
+' ============================================================================
+rectangle "5. FRONTEND DATA AGGREGATION" as Stage5 {
+    rectangle "SvelteKit Frontend" as Frontend {
+        rectangle "Call /api/meters/data/{meterId}" as CallData
+        rectangle "Call /api/meters/management/{meterId}" as CallMgmt
+        rectangle "Combine responses in UI" as Combine
+    }
+
+    rectangle "Dashboard Display" as Dashboard {
+        rectangle "✓ Real-time consumption: 45.2 kWh\n✓ Device firmware: v2.1.0\n✓ Location: Building A\n✓ Health: OK\n✓ Last updated: 2024-10-26 10:30:00" as DashboardView
+    }
+}
+
+' ============================================================================
+' CONNECTIONS
+' ============================================================================
+
+' Stage 1 to 2
+MixedInput --> Router : "Stream of mixed\nevents"
+
+' Stage 2 Internal
+Parse --> Identify
+Identify --> Route
+Route --> SplitResult
+
+' Stage 2 to 3A
+DataStream --> DataInput : "Meter readings"
+
+' Stage 2 to 3B
+MgmtStream --> MgmtInput : "Management events"
+
+' Data Hexagon Flow
+DataInput --> ProcessReading
+ProcessReading --> V1
+V1 --> V2
+V2 --> V3
+V3 --> ConsumptionEntity
+ConsumptionEntity --> DataPort
+DataPort --> DataAdapter
+DataAdapter --> TSDB
+TSDB --> DataOutput
+
+' Management Hexagon Flow
+MgmtInput --> ProcessMgmt
+ProcessMgmt --> M1
+M1 --> M2
+M2 --> M3
+M3 --> DeviceEntity
+DeviceEntity --> MgmtPort
+MgmtPort --> MgmtAdapter
+MgmtAdapter --> RDB
+RDB --> MgmtOutput
+
+' Async Publishing
+DataOutput -.-> EventEmit : "Also publish\nevents"
+MgmtOutput -.-> EventEmit : "Also publish\nevents"
+EventEmit --> Topics
+Topics --> Consumers
+
+' Frontend
+DataOutput --> CallData : "HTTP GET"
+MgmtOutput --> CallMgmt : "HTTP GET"
+CallData --> Frontend
+CallMgmt --> Frontend
+Frontend --> Combine
+Combine --> Dashboard
+
+' ============================================================================
+' SEQUENCE NOTE
+' ============================================================================
+note bottom
+    Flow Summary:
+    1. Mixed data arrives via unified ingestion port
+    2. Gateway decomposes data by type
+    3. Each hexagon processes immediately and returns data directly to frontend
+    4. Background: Async events published to message queue for other services
+    5. Frontend calls both endpoints and aggregates the response
+
+    Key Point: Each hexagon's FIRST PROCESS is direct to frontend,
+    not waiting for other hexagons or async operations
+end note
+
+' ============================================================================
+' LEGEND
+' ============================================================================
+legend right
+    | <#FFE66D> Processing Step | Initial processing in each hexagon |
+    | <#95E1D3> Domain Entity | Core business object |
+    | <#4ECDC4> Port/Interface | Abstract contract |
+    | <#A8E6CF> Adapter/Storage | Technology implementation |
+endlegend
+
+@enduml

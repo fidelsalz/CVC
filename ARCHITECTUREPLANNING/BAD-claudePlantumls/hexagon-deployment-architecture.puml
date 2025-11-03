@@ -1,0 +1,201 @@
+@startuml HexagonDeploymentArchitecture
+!define SERVICE_COLOR #FF6B6B
+!define DB_COLOR #4ECDC4
+!define CACHE_COLOR #FFE66D
+!define QUEUE_COLOR #95E1D3
+
+skinparam linetype ortho
+title Hexagonal Architecture: Deployment Architecture\n(Monolith to Microservices Evolution)
+
+' ============================================================================
+' PHASE 1: MONOLITH DEPLOYMENT (CURRENT)
+' ============================================================================
+package "PHASE 1: Monolithic Deployment (Current State)" #FFF9E6 {
+
+    package "Single Process / Single Deployment" #F0F0F0 {
+        package "API Gateway Module" as GW_Mono {
+            rectangle "FastAPI Gateway\n- Request routing\n- Response aggregation\n- Cross-cutting concerns" as GW_Impl_Mono
+        }
+
+        package "Meter Data Hexagon Module" as DataHex_Mono {
+            rectangle "MeterDataAnalytics\nApplication Service" as DataApp_Mono
+            rectangle "Consumption Entity\nPowerQuality Entity" as DataDomain_Mono
+            rectangle "TimeSeriesRepository\nEventPublisher" as DataPorts_Mono
+        }
+
+        package "Meter Management Hexagon Module" as MgmtHex_Mono {
+            rectangle "MeterManagementService\nHealthMonitoringService" as MgmtApp_Mono
+            rectangle "MeterDevice Entity\nDeviceHealth Entity" as MgmtDomain_Mono
+            rectangle "DeviceRepository\nAlertPublisher" as MgmtPorts_Mono
+        }
+
+        ' Internal communication in monolith
+        GW_Impl_Mono --> DataApp_Mono : "Direct\nmethod calls"
+        GW_Impl_Mono --> MgmtApp_Mono : "Direct\nmethod calls"
+    }
+
+    ' Adapters in monolith
+    package "Adapters Layer (Monolith)" as Adapters_Mono {
+        rectangle "InfluxDB Adapter\n(TimeSeriesRepository impl)" as TSDB_Adapter_Mono
+        rectangle "PostgreSQL Adapter\n(DeviceRepository impl)" as DB_Adapter_Mono
+        rectangle "RabbitMQ Adapter\n(Event Publisher impl)" as Queue_Adapter_Mono
+        rectangle "Redis Adapter\n(Cache impl)" as Cache_Adapter_Mono
+    }
+
+    DataPorts_Mono --> TSDB_Adapter_Mono
+    DataPorts_Mono --> Queue_Adapter_Mono
+    MgmtPorts_Mono --> DB_Adapter_Mono
+    MgmtPorts_Mono --> Queue_Adapter_Mono
+}
+
+' ============================================================================
+' EXTERNAL SYSTEMS - MONOLITH
+' ============================================================================
+package "External Infrastructure (Monolith)" #E6F9FF {
+    database "InfluxDB\nTime-Series Data" as TSDB_Mono
+    database "PostgreSQL\nDevice Data" as RDB_Mono
+    rectangle "RabbitMQ\nMessage Queue" as MQ_Mono
+    rectangle "Redis\nCache Layer" as Redis_Mono
+}
+
+' Monolith connections
+TSDB_Adapter_Mono --> TSDB_Mono
+DB_Adapter_Mono --> RDB_Mono
+Queue_Adapter_Mono --> MQ_Mono
+Cache_Adapter_Mono --> Redis_Mono
+
+' ============================================================================
+' FRONTEND - MONOLITH
+' ============================================================================
+rectangle "SvelteKit Frontend" as Frontend_Mono
+Frontend_Mono --> GW_Impl_Mono : "HTTP/REST\n/api/meters/data\n/api/meters/management"
+
+' ============================================================================
+' PHASE 2: MICROSERVICES DEPLOYMENT (FUTURE)
+' ============================================================================
+package "PHASE 2: Microservices Deployment (Future Ready)" #FFE6F0 {
+
+    rectangle "Docker/K8s Cluster" {
+
+        package "API Gateway Service" as GW_Micro {
+            rectangle "FastAPI Gateway Container\nPort: 8000" as GW_Container
+        }
+
+        package "Meter Data Service" as DataHex_Micro {
+            rectangle "Python Service Container\nPort: 8001\n- MeterDataAnalytics\n- Consumption Domain\n- InfluxDB Adapter" as DataService
+        }
+
+        package "Meter Management Service" as MgmtHex_Micro {
+            rectangle "Python Service Container\nPort: 8002\n- MeterManagementService\n- MeterDevice Domain\n- PostgreSQL Adapter" as MgmtService
+        }
+
+        ' Inter-service communication
+        GW_Container --> DataService : "HTTP/REST\nservice-to-service"
+        GW_Container --> MgmtService : "HTTP/REST\nservice-to-service"
+
+        ' Service discovery
+        rectangle "Service Discovery\n(Kubernetes DNS)" as ServiceDisc
+        GW_Container ..> ServiceDisc : "Resolve\ndata-service:8001\nmgmt-service:8002"
+        DataService ..> ServiceDisc
+        MgmtService ..> ServiceDisc
+    }
+
+    ' Database per service
+    package "Data Services" #E6F9FF {
+        database "InfluxDB\n(Data Service)" as TSDB_Micro {
+            rectangle "Optimized for\nMeter Data Service" as TSDB_Micro_Note
+        }
+
+        database "PostgreSQL\n(Mgmt Service)" as RDB_Micro {
+            rectangle "Optimized for\nMeter Management Service" as RDB_Micro_Note
+        }
+
+        rectangle "Shared Cache\n(Redis)" as Redis_Micro {
+            rectangle "Shared across services\nvia port configuration" as Redis_Micro_Note
+        }
+
+        rectangle "Message Queue\nCluster\n(Kafka/RabbitMQ)" as MQ_Micro {
+            rectangle "Async communication\nEvent sourcing" as MQ_Micro_Note
+        }
+    }
+
+    DataService --> TSDB_Micro
+    MgmtService --> RDB_Micro
+    DataService --> MQ_Micro : "Publish\nevents"
+    MgmtService --> MQ_Micro : "Publish\nalerts"
+    DataService -.> Redis_Micro
+    MgmtService -.> Redis_Micro
+}
+
+' ============================================================================
+' FRONTEND - MICROSERVICES
+' ============================================================================
+rectangle "SvelteKit Frontend" as Frontend_Micro
+Frontend_Micro --> GW_Container : "HTTP/REST\nCloud Load Balancer\nEndpoint: https://api.meters.example.com"
+
+' ============================================================================
+' SCALING & DEPLOYMENT
+' ============================================================================
+package "Scaling & Deployment (Microservices)" #FFF9E6 {
+    rectangle "Horizontal Pod Autoscaler (HPA)" as HPA {
+        rectangle "- Monitor CPU/Memory\n- Scale Data Service: 1-10 replicas\n- Scale Mgmt Service: 1-5 replicas\n- Scale Gateway: 1-20 replicas" as HPA_Details
+    }
+
+    rectangle "Service Mesh (Optional: Istio)" as ServiceMesh {
+        rectangle "- Circuit breakers\n- Retry policies\n- Request routing\n- Distributed tracing\n- Security policies" as ServiceMesh_Details
+    }
+
+    rectangle "Monitoring & Observability" as Monitoring {
+        rectangle "- Prometheus (metrics)\n- Jaeger (distributed tracing)\n- ELK Stack (logging)\n- Grafana (dashboards)" as Monitoring_Details
+    }
+}
+
+' ============================================================================
+' MIGRATION PATH
+' ============================================================================
+note right
+    MIGRATION STRATEGY:
+
+    Phase 1 (CURRENT):
+    ✓ Single monolith process
+    ✓ All modules in same codebase
+    ✓ Direct method calls between hexagons
+    ✓ Fast development cycle
+    ✓ Shared transaction boundaries
+
+    Phase 2 (FUTURE):
+    ✓ Extract to separate containers
+    ✓ Define REST API contracts
+    ✓ Implement service discovery
+    ✓ Event-driven async communication
+    ✓ Database per service
+    ✓ Independent scaling
+
+    NO REWRITE NEEDED:
+    - Business logic (hexagon core) stays same
+    - Adapters stay same (just injected differently)
+    - Only add HTTP adapters for service boundaries
+    - Ports provide clear contracts
+end note
+
+' ============================================================================
+' COMPARISON TABLE
+' ============================================================================
+note bottom
+    DEPLOYMENT COMPARISON:
+    ┌─────────────────────────┬──────────────────┬──────────────────────┐
+    │ Characteristic          │ Monolith (Phase1)│ Microservices (Phase2)│
+    ├─────────────────────────┼──────────────────┼──────────────────────┤
+    │ Deployment Unit         │ Single JAR/Image │ 3+ Docker Images     │
+    │ Communication           │ In-memory calls  │ HTTP/REST            │
+    │ Scaling                 │ Scale entire app │ Scale per service    │
+    │ Database Sharing        │ Shared DB        │ Database per service │
+    │ Development Cycle       │ Fast (few deps)  │ Slower (more tests)  │
+    │ Failure Isolation       │ Shared fate      │ Service isolation    │
+    │ Async Processing        │ Background jobs  │ Event streaming      │
+    │ When to Migrate         │ Team >10 people  │ Performance limits   │
+    │                         │ Release conflicts│ Service independence │
+    └─────────────────────────┴──────────────────┴──────────────────────┘
+end note
+
+@enduml

@@ -1,0 +1,54 @@
+@startuml DataFlow
+actor "Operator" as User
+
+package "User Interface" {
+  [Dashboard] as Dashboard
+  [Meter Management UI] as ManagementUI
+  [Analytics UI] as AnalyticsUI
+}
+
+package "Gateway Services" {
+  [API Gateway] as Gateway
+  [Data Aggregator] as Aggregator
+  [Auth Service] as Auth
+}
+
+package "Business Hexagons" {
+  [Meter Data\nHexagon] as DataHexagon
+  [Meter Management\nHexagon] as ManagementHexagon
+}
+
+package "Data Sources" {
+  [Meter Devices] as Meters
+  [Time-Series DB] as TSDB
+  [Relational DB] as RDB
+}
+
+User --> Dashboard
+User --> ManagementUI
+User --> AnalyticsUI
+
+Dashboard --> Gateway : Composite Data
+ManagementUI --> Gateway : Device Operations
+AnalyticsUI --> Gateway : Analytics Queries
+
+Gateway --> Auth : Authentication
+Gateway --> Aggregator : Data Composition
+
+Gateway --> DataHexagon : Measurement Data
+Gateway --> ManagementHexagon : Device Management
+
+DataHexagon --> TSDB : Store/Query Measurements
+ManagementHexagon --> RDB : Store/Query Metadata
+
+Meters --> DataHexagon : Streaming Data
+Meters --> ManagementHexagon : Status Updates
+
+DataHexagon ..> ManagementHexagon : Events (Meter Status)
+ManagementHexagon ..> DataHexagon : Events (Config Changes)
+
+note on link
+  Event-driven communication
+  for cross-domain updates
+end note
+@enduml

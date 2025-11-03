@@ -1,0 +1,63 @@
+@startuml deployment_diagram
+!theme plain
+skinparam backgroundColor #F5F5F5
+
+node "Development Environment" {
+    artifact "example_import_power_readings.py" as app
+    artifact "perfil1-test.csv" as csv
+    artifact "Python 3.13+" as python
+}
+
+node "Application Process" {
+    component "Orchestrator" as orch {
+        component "CompositionRoot" as root
+        component "DependencyInjection" as di
+    }
+
+    component "Infrastructure" as infra {
+        component "Settings" as settings
+        component "Logging" as logging
+    }
+
+    component "Hexagon: hexagon_readings" as hex_readings {
+        component "ImportPowerReadingsHandler" as handler
+        component "PowerReadingMapper" as mapper
+    }
+
+    component "Ports" as ports {
+        component "PowerReadingInputPort" as port
+    }
+
+    component "Adapters" as adapters {
+        component "PowerReadingCSVAdapter" as adapter
+    }
+}
+
+node "External Resources" {
+    artifact "CSV File\nSystem" as csv_file
+    artifact "Database\n(future)" as db
+}
+
+app --> python
+app --> orch
+app --> csv
+
+orch --> hex_readings
+orch --> infra
+
+handler --> mapper
+handler --> ports
+ports --> adapters
+adapters --> csv_file
+adapters --> csv
+
+infra --> settings
+infra --> logging
+
+mapper --> handler
+
+csv_file -.-> csv
+
+db -.-> adapters : (future: output port)
+
+@enduml

@@ -1,0 +1,47 @@
+@startuml SystemOverview
+!define RECTANGLE class
+skinparam groupInheritance 3
+
+package "Frontend Layer" {
+  [SvelteKit Frontend] as Frontend
+}
+
+package "API Gateway Layer" {
+  [FastAPI Gateway] as Gateway
+}
+
+package "Hexagon Layer" {
+  [Meter Data Hexagon] as DataHexagon
+  [Meter Management Hexagon] as ManagementHexagon
+}
+
+package "Database Layer" {
+  database "Time-Series DB" as TSDB
+  database "Relational DB" as RDB
+}
+
+Frontend --> Gateway : HTTP/REST
+Gateway --> DataHexagon : Direct Calls
+Gateway --> ManagementHexagon : Direct Calls
+DataHexagon --> TSDB : Time-series Data
+ManagementHexagon --> RDB : Metadata/Config
+
+note right of Gateway
+  Single entry point
+  for frontend
+  Handles cross-cutting
+  concerns
+end note
+
+note right of DataHexagon
+  Measurements & Analytics
+  High-write throughput
+  Time-oriented queries
+end note
+
+note left of ManagementHexagon
+  Device Health & Config
+  Lower frequency updates
+  Complex relationships
+end note
+@enduml

@@ -1,0 +1,50 @@
+@startuml Hexagonal Architecture - Meter Reading System
+
+!define DIRECTION top to bottom
+skinparam linetype ortho
+skinparam backgroundColor #FEFEFE
+
+skinparam packageBackgroundColor<<external>> #FFE6E6
+skinparam packageBackgroundColor<<adapter>> #E6F3FF
+skinparam packageBackgroundColor<<port>> #FFF9E6
+skinparam packageBackgroundColor<<core>> #E6FFE6
+
+package "External World" <<external>> {
+    component [METER_READINGS_DATA\n(Array)] as DATA_SOURCE
+}
+
+package "Adapters Layer" <<adapter>> {
+    component [ArrayMeterReadingAdapter] as AdapterComponent
+}
+
+package "Ports Layer" <<port>> {
+    interface "MeterReadingInputPort" as InputPort
+    component [MeterReadingDTO] as DTOComponent
+}
+
+package "Application Core" <<core>> {
+    component [MeterReadingUseCase] as UseCaseComponent
+}
+
+DATA_SOURCE --> AdapterComponent
+AdapterComponent .|> InputPort
+AdapterComponent --> DTOComponent
+DTOComponent --> UseCaseComponent
+
+note right of AdapterComponent
+  Adapter translates
+  external array format
+  to MeterReadingDTO objects
+end note
+
+note right of InputPort
+  Port defines contract
+  between adapter and core
+end note
+
+note right of UseCaseComponent
+  Core business logic
+  independent of data source
+end note
+
+@enduml

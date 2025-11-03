@@ -1,0 +1,158 @@
+@startuml HexagonInternalStructure
+!define HEXAGON_COLOR #FF6B6B
+
+skinparam linetype ortho
+skinparam packageBackgroundColor<<PrimaryPort>> #FFE6F0
+skinparam packageBackgroundColor<<CoreLogic>> #F0F9FF
+skinparam packageBackgroundColor<<ApplicationLayer>> #FFE66D
+skinparam packageBackgroundColor<<DomainLayer>> #95E1D3
+skinparam packageBackgroundColor<<SecondaryPort>> #4ECDC4
+skinparam packageBackgroundColor<<AdapterLayer>> #A8E6CF
+
+title Hexagonal Architecture: Internal Structure of Each Hexagon
+
+' ============================================================================
+' METER DATA HEXAGON - DETAILED VIEW
+' ============================================================================
+package "METER DATA HEXAGON" <<HexagonData>> {
+
+    ' ========== PRIMARY PORTS PACKAGE ==========
+    package "📥 PRIMARY PORTS (Driving/Input)" <<PrimaryPort>> {
+        [HTTP API Port\nPOST /readings\nGET /readings/{id}\nGET /readings/range] as DataHTTPPort
+        [Message Queue Port\nSubscribe:\nmeter.reading.stream\nmeter.reading.command] as DataQueuePort
+    }
+
+    ' ========== CORE BUSINESS LOGIC PACKAGE ==========
+    package "💼 BUSINESS LOGIC (Core)" <<CoreLogic>> {
+
+        package "📊 Application Services" <<ApplicationLayer>> {
+            [MeterDataAnalytics\n- processReading()\n- detectAnomalies()\n- calculateTrends()\n- aggregateByLocation()] as DataAnalyticsComponent
+            [MeterDataValidator\n- validateReading()\n- normalizeUnits()\n- applyCalibration()] as DataValidatorComponent
+        }
+
+        package "🎯 Domain Model" <<DomainLayer>> {
+            [Consumption Entity\nAttributes: id, meterId, value, unit\ntimestamp, dataQuality, source\nMethods: isAnomaly(), toDisplayFormat()] as ConsumptionComponent
+            [PowerQuality Entity\nAttributes: meterId, voltage, frequency\nharmonicDistortion, timestamp\nMethods: isWithinThreshold(), severity()] as PowerQualityComponent
+            [LoadProfile VO\nImmutable hourly profile\nhoursly values, peak, average, variance] as LoadProfileComponent
+            [Anomaly VO\nImmutable record\ntype, severity, readingId, reason] as AnomalyComponent
+        }
+    }
+
+    ' ========== SECONDARY PORTS PACKAGE ==========
+    package "📤 SECONDARY PORTS (Driven/Output)" <<SecondaryPort>> {
+        [TimeSeriesRepository\n- save()\n- findByMeterId()\n- findByTimeRange()\n- aggregateByPeriod()] as DataTSPort
+        [CacheRepository\n- cache()\n- get()\n- invalidate()] as DataCachePort
+        [EventPublisher\n- publishMeterReadingProcessed()\n- publishAnomalyDetected()] as DataEventPublisher
+    }
+
+    ' ========== ADAPTERS PACKAGE ==========
+    package "⚙️ ADAPTERS (Implementations)" <<AdapterLayer>> {
+        [InfluxDB Adapter\nImplements: TimeSeriesRepository\n- serialize(), deserialize()\n- buildTimeRangeQuery()] as DataTSAdapter
+        [Redis Adapter\nImplements: CacheRepository\n- serialize(), generateCacheKey()\n- setExpiry()] as DataRedisAdapter
+        [RabbitMQ Adapter\nImplements: EventPublisher\n- serializeEvent()\n- publishToExchange()] as DataRabbitAdapter
+    }
+
+    ' ========== CONNECTIONS WITHIN DATA HEXAGON ==========
+    DataHTTPPort --> DataAnalyticsComponent : "routes to"
+    DataQueuePort --> DataAnalyticsComponent : "triggers"
+    DataAnalyticsComponent --> ConsumptionComponent : "creates"
+    DataValidatorComponent --> DataAnalyticsComponent : "validates"
+    DataAnalyticsComponent --> DataTSPort : "depends on"
+    DataAnalyticsComponent --> DataCachePort : "uses"
+    DataAnalyticsComponent --> DataEventPublisher : "publishes"
+    DataTSPort --> DataTSAdapter : "implemented by"
+    DataCachePort --> DataRedisAdapter : "implemented by"
+    DataEventPublisher --> DataRabbitAdapter : "implemented by"
+}
+
+' ============================================================================
+' METER MANAGEMENT HEXAGON - DETAILED VIEW
+' ============================================================================
+package "METER MANAGEMENT HEXAGON" <<HexagonMgmt>> {
+
+    ' ========== PRIMARY PORTS PACKAGE ==========
+    package "📥 PRIMARY PORTS (Driving/Input)" <<PrimaryPort>> {
+        [HTTP API Port\nPOST /devices\nPUT /devices/{id}\nGET /devices/{id}\nPOST /devices/{id}/health-check] as MgmtHTTPPort
+        [Message Queue Port\nSubscribe:\nmeter.config.stream\nmeter.health.command\nmeter.firmware.update] as MgmtQueuePort
+    }
+
+    ' ========== CORE BUSINESS LOGIC PACKAGE ==========
+    package "💼 BUSINESS LOGIC (Core)" <<CoreLogic>> {
+
+        package "📊 Application Services" <<ApplicationLayer>> {
+            [MeterManagementService\n- registerDevice()\n- updateConfiguration()\n- getFirmwareVersion()\n- initiateHealthCheck()] as MgmtManagementComponent
+            [HealthMonitoringService\n- assessHealth()\n- evaluateThresholds()\n- generateAlerts()] as MgmtHealthComponent
+            [FirmwareManagementService\n- checkForUpdates()\n- scheduleUpdate()\n- validateFirmware()] as MgmtFirmwareComponent
+        }
+
+        package "🎯 Domain Model" <<DomainLayer>> {
+            [MeterDevice Entity\nAttributes: id, serialNumber, type, location\ninstallationDate, firmwareVersion, lastSeen, status\nMethods: isOnline(), needsFirmwareUpdate(), getHealthStatus()] as MeterDeviceComponent
+            [DeviceHealth Entity\nAttributes: meterId, communicationStatus, batteryLevel\nsignalStrength, errorCount, lastHealthCheckTime\nMethods: isHealthy(), getSeverity()] as DeviceHealthComponent
+            [DeviceConfiguration VO\nImmutable configuration\nreadingInterval, dataRetention\nalertThresholds, communicationProtocol] as ConfigComponent
+            [FirmwareVersion VO\nImmutable version info\nmajor, minor, patch\nreleaseDate, releaseNotes] as VersionComponent
+        }
+    }
+
+    ' ========== SECONDARY PORTS PACKAGE ==========
+    package "📤 SECONDARY PORTS (Driven/Output)" <<SecondaryPort>> {
+        [DeviceRepository\n- save()\n- findById()\n- findAll()\n- update()\n- delete()] as MgmtDevicePort
+        [CacheRepository\n- cache()\n- get()\n- invalidate()] as MgmtCachePort
+        [AlertPublisher\n- publishHealthAlert()\n- publishFirmwareUpdateRequired()\n- publishConfigurationChanged()] as MgmtAlertPublisher
+        [ExternalSystemAdapter\n- syncWithExternalSystem()\n- retrieveRemoteDiagnostics()] as MgmtExternalAdapter
+    }
+
+    ' ========== ADAPTERS PACKAGE ==========
+    package "⚙️ ADAPTERS (Implementations)" <<AdapterLayer>> {
+        [PostgreSQL Adapter\nImplements: DeviceRepository\n- serialize(), deserialize()\n- buildComplexQuery()] as MgmtDBAdapter
+        [Redis Adapter\nImplements: CacheRepository\n- serialize(), generateCacheKey()\n- setExpiry()] as MgmtRedisAdapter2
+        [Kafka Adapter\nImplements: AlertPublisher\n- serializeAlert()\n- publishToTopic()] as MgmtKafkaAdapter
+        [External API Adapter\nImplements: ExternalSystemAdapter\n- createHTTPClient(), callRemoteEndpoint()\n- mapResponseToDomain()] as MgmtExtAdapter
+    }
+
+    ' ========== CONNECTIONS WITHIN MANAGEMENT HEXAGON ==========
+    MgmtHTTPPort --> MgmtManagementComponent : "routes to"
+    MgmtQueuePort --> MgmtManagementComponent : "triggers"
+    MgmtManagementComponent --> MeterDeviceComponent : "creates/updates"
+    MgmtHealthComponent --> MgmtManagementComponent : "assesses"
+    MgmtFirmwareComponent --> MgmtManagementComponent : "manages"
+    MgmtManagementComponent --> MgmtDevicePort : "depends on"
+    MgmtManagementComponent --> MgmtCachePort : "uses"
+    MgmtHealthComponent --> MgmtAlertPublisher : "publishes"
+    MgmtDevicePort --> MgmtDBAdapter : "implemented by"
+    MgmtCachePort --> MgmtRedisAdapter2 : "implemented by"
+    MgmtAlertPublisher --> MgmtKafkaAdapter : "implemented by"
+    MgmtExternalAdapter --> MgmtExtAdapter : "implemented by"
+}
+
+' ============================================================================
+' LEGEND & KEY CONCEPTS
+' ============================================================================
+
+note bottom
+    HEXAGON INTERNAL STRUCTURE PATTERN:
+
+    DATA HEXAGON:
+    1. PRIMARY PORTS: HTTP APIs + Message Queues (external input)
+    2. CORE LOGIC: Application Services + Domain Model (pure business)
+    3. SECONDARY PORTS: Repositories, Publishers (abstracted contracts)
+    4. ADAPTERS: InfluxDB, Redis, RabbitMQ (technology implementations)
+
+    MANAGEMENT HEXAGON:
+    1. PRIMARY PORTS: HTTP APIs + Message Queues (external input)
+    2. CORE LOGIC: Services (3 types) + Domain Model (pure business)
+    3. SECONDARY PORTS: Repository, Publishers (abstracted contracts)
+    4. ADAPTERS: PostgreSQL, Redis, Kafka (technology implementations)
+
+    KEY PRINCIPLE: Business logic depends on PORTS (interfaces), not ADAPTERS
+end note
+
+legend right
+    | <#FFE6F0> Primary Ports | Driving/Inbound |
+    | <#F0F9FF> Core Logic | Business Logic |
+    | <#FFE66D> Application Services | Use case coordination |
+    | <#95E1D3> Domain Model | Pure business rules |
+    | <#4ECDC4> Secondary Ports | Driven/Outbound contracts |
+    | <#A8E6CF> Adapters | Technology implementations |
+endlegend
+
+@enduml

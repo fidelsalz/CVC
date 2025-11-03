@@ -1,0 +1,73 @@
+@startuml ComponentResponsibilities
+
+skinparam packageBackgroundColor<<frontend>> #E3F2FD
+skinparam packageBackgroundColor<<gateway>> #F3E5F5
+skinparam packageBackgroundColor<<dataHexagon>> #E8F5E9
+skinparam packageBackgroundColor<<mgmtHexagon>> #FFF3E0
+skinparam packageBackgroundColor<<storage>> #FCE4EC
+
+package "Frontend Components" <<frontend>> {
+  [SvelteKit App] as Frontend
+  [UI Components]
+  [State Management]
+  [API Client]
+}
+
+package "Gateway Components" <<gateway>> {
+  [FastAPI Gateway] as Gateway
+  [Route Handlers]
+  [Middleware Stack]
+  [Hexagon Clients]
+}
+
+package "Meter Data Hexagon" <<dataHexagon>> {
+  [Data Hexagon] as DataHexagon
+  [Analytics Engine]
+  [Data Validation]
+  [Time-Series Repository]
+}
+
+package "Meter Management Hexagon" <<mgmtHexagon>> {
+  [Management Hexagon] as MgmtHexagon
+  [Device Manager]
+  [Health Monitor]
+  [Protocol Adapters]
+}
+
+package "Data Storage" <<storage>> {
+  [Time-Series Database] as TSDB
+  [Relational Database] as RDB
+}
+
+Frontend -> Gateway : HTTP Requests
+Gateway -> DataHexagon : Method Calls
+Gateway -> MgmtHexagon : Method Calls
+
+DataHexagon -> TSDB : Time-series Operations
+MgmtHexagon -> RDB : CRUD Operations
+
+note top of Frontend
+  Responsive UI
+  Real-time updates
+  Data visualization
+end note
+
+note top of Gateway
+  Request routing
+  Authentication
+  Response aggregation
+  Error handling
+end note
+
+note right of DataHexagon
+  Measurement processing
+  Analytics & trends
+  Data validation
+end note
+
+note left of MgmtHexagon
+  Device lifecycle
+  Health monitoring
+  Configuration mgmt
+end note
+@enduml

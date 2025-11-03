@@ -1,0 +1,57 @@
+@startuml traceability_diagram
+!theme plain
+skinparam backgroundColor #F5F5F5
+
+' Define stereotypes for architecture layers
+skinparam packageBackgroundColor<<orchestrator>> #FFF4E6
+skinparam packageBackgroundColor<<adapter>> #E6F3FF
+skinparam packageBackgroundColor<<port>> #FFE6F0
+skinparam packageBackgroundColor<<hexagon>> #E6FFE6
+skinparam packageBorderColor<<orchestrator>> #FF9900
+skinparam packageBorderColor<<adapter>> #0066CC
+skinparam packageBorderColor<<port>> #CC0066
+skinparam packageBorderColor<<hexagon>> #00CC00
+
+' Component Traceability Diagram
+' Shows all component dependencies and relationships
+
+package "ORCHESTRATOR" <<orchestrator>> {
+    component "Example Script" as Example
+    component "CompositionRoot" as CompositionRoot
+}
+
+package "ADAPTERS" <<adapter>> {
+    component "CSV Adapter" as CsvAdapter
+}
+
+package "PORTS" <<port>> {
+    component "PowerReadingInputPort" as Port
+}
+
+package "HEXAGON: hexagon_readings" <<hexagon>> {
+    component "ImportPowerReadingsHandler" as Handler
+    component "PowerReadingMapper" as Mapper
+    component "PowerReadingDTO" as DTO
+    component "PowerReading Model" as Model
+}
+
+Example --> CompositionRoot: depends on
+Example --> CsvAdapter: depends on
+Example --> Handler: depends on
+
+CompositionRoot --> CsvAdapter: creates
+CompositionRoot --> Handler: creates
+
+CsvAdapter .|> Port : implements
+CsvAdapter --> Model: uses
+
+Handler --> Port: depends on
+Handler --> Mapper: depends on
+Handler --> DTO: depends on
+
+Mapper --> Model: converts from
+Mapper --> DTO: converts to
+
+Port --> Model: defines contract
+
+@enduml

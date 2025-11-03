@@ -1,0 +1,107 @@
+@startuml package_diagram
+!theme plain
+skinparam backgroundColor #F5F5F5
+
+package "orchestrator" {
+    package "examples" {
+        component "example_import_power_readings.py" as exampleFile
+    }
+
+    component "composition_root.py" as orchCompFile
+    component "dependency_injection.py" as orchDIFile
+}
+
+package "adapters" {
+    package "inbound" {
+        component "power_reading_csv_adapter.py" as adapterCSVFile
+        component "vi_reading_csv_adapter.py" as adapterVIFile
+    }
+}
+
+package "ports" {
+    package "inbound" {
+        component "power_reading_input_port.py" as portPowerFile
+        component "vi_reading_input_port.py" as portVIFile
+    }
+
+    component "models.py" as modelsFile
+
+    package "docs" {
+        component "PORTS_SPECIFICATION.md" as portSpecFile
+    }
+}
+
+package "hexagon_readings" {
+    package "application" {
+        package "use_cases" {
+            package "handlers" {
+                component "import_power_readings_handler.py" as handlerFile
+            }
+
+            package "commands" {
+                component "import_power_readings_command.py" as commandFile
+            }
+
+            package "queries" {
+            }
+        }
+
+        package "mappers" {
+            component "power_reading_mapper.py" as mapperFile
+        }
+
+        package "dto" {
+            component "power_reading_dto.py" as dtoFile
+        }
+
+        package "testsourcefiles" {
+            component "perfil1-test.csv" as csvTest1File
+            component "perfil2-test.csv" as csvTest2File
+        }
+    }
+
+    package "domain" {
+    }
+
+    component "USE_CASE_IMPORT_POWER_READINGS.md" as useCaseDocFile
+}
+
+package "hexagon_metering" {
+    note as N1
+        Planned hexagon for
+        metering operations
+    end note
+}
+
+package "infrastructure" {
+    package "config" {
+        component "settings.py" as settingsFile
+    }
+
+    package "logging" {
+        component "setup.py" as loggingSetupFile
+    }
+
+    package "migrations" {
+    }
+}
+
+exampleFile --> orchCompFile
+exampleFile --> adapterCSVFile
+exampleFile --> handlerFile
+exampleFile --> commandFile
+
+orchCompFile --> settingsFile
+orchCompFile --> loggingSetupFile
+
+adapterCSVFile .|> portPowerFile : implements
+adapterVIFile .|> portVIFile : implements
+
+handlerFile --> portPowerFile
+handlerFile --> mapperFile
+handlerFile --> dtoFile
+
+mapperFile --> modelsFile
+mapperFile --> dtoFile
+
+@enduml

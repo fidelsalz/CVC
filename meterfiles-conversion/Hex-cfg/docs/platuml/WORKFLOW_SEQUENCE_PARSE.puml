@@ -1,0 +1,153 @@
+@startuml WORKFLOW_SEQUENCE_PARSE
+!theme plain
+title Sequence Diagram: CFG File Parsing Process
+
+participant "Input" as input
+participant "CFGParser" as parser
+participant "DLMSDecoder" as decoder
+participant "ScaleFactorManager" as scaler
+participant "Models" as models
+participant "Output" as output
+
+input -> parser: parse_file("meter.cfg")
+activate parser
+    note over parser
+        Step 1: Load file
+    end
+
+    parser -> parser: Load JSON from file
+    parser -> parser: Validate structure
+
+    note over parser
+        Step 2: Extract metadata
+    end
+
+    parser -> parser: Get device identification
+    parser -> decoder: decode(serial_hex)
+    activate decoder
+    decoder --> parser: "27872306"
+    deactivate decoder
+
+    note over parser
+        Step 3: Process templates
+    end
+
+    loop for each of 34 templates
+        parser -> parser: Get template
+        parser -> parser: Extract template info
+
+        loop for each of 209 items
+            parser -> parser: Get item data
+
+            note over parser, decoder
+                Step 4a: Decode DLMS value
+            end
+
+            parser -> decoder: decode(hex_value)
+            activate decoder
+                decoder -> decoder: Get type byte
+                alt Type 09 (String)
+                    decoder -> decoder: Extract length
+                    decoder -> decoder: Decode UTF-8
+                else Type 06 (32-bit)
+                    decoder -> decoder: Parse big-endian
+                else Type 12 (16-bit)
+                    decoder -> decoder: Parse big-endian
+                else Type 0A (Long string)
+                    decoder -> decoder: Extract with 2-byte length
+                end
+            decoder --> parser: value (int/str)
+            deactivate decoder
+
+            alt Is numeric
+                note over parser, scaler
+                    Step 4b: Apply scale factor
+                end
+
+                parser -> scaler: apply_scale(value, type)
+                activate scaler
+                    scaler -> scaler: Detect measurement type
+                    scaler -> scaler: Get scale factor
+                    scaler -> scaler: Apply: value × scale
+                    scaler -> scaler: Round to precision
+                scaler --> parser: scaled_value
+                deactivate scaler
+
+                note over parser
+                    Step 4c: Extract metadata
+                end
+
+                parser -> parser: Detect phase (L1/L2/L3/TOTAL)
+                parser -> parser: Get unit from scale type
+
+            else Is string
+                parser -> parser: Mark as CONFIG/DEVICE_ID
+                parser -> parser: Store raw value as description
+            end
+
+            note over parser, models
+                Step 4d: Create measurement object
+            end
+
+            parser -> models: Create Measurement(\n  device_id,\n  measurement_type,\n  phase,\n  raw_value,\n  scaled_value,\n  unit\n)
+            activate models
+            models --> parser: measurement
+            deactivate models
+
+            parser -> parser: Add to measurements list
+        end
+    end
+
+    note over parser
+        Step 5: Finalize
+    end
+
+    parser -> models: Create MeasurementSet(\n  device_id,\n  serial_number,\n  measurements,\n  templates,\n  metadata\n)
+    activate models
+    models --> parser: measurement_set
+    deactivate models
+
+parser --> output: return MeasurementSet
+deactivate parser
+
+output -> output: Serialize to JSON/CSV
+output -> output: Store or transmit
+
+note right of input
+    Entry point
+    .cfg file
+end note
+
+note right of parser
+    Central processing
+    Orchestrates all steps
+    Tracks errors
+end note
+
+note right of decoder
+    Pure decoding
+    No side effects
+    Reusable
+end note
+
+note right of scaler
+    Pure calculation
+    Configurable
+    Decimal precision
+end note
+
+note right of models
+    Data containers
+    Serializable
+    JSON compatible
+end note
+
+note right of output
+    Structured data
+    Ready for:
+    • FastAPI response
+    • Database insert
+    • CSV export
+end note
+
+@enduml

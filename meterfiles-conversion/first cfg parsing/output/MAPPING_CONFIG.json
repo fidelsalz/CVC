@@ -1,0 +1,475 @@
+{
+  "meter_info": {
+    "model": "Hexing HXF300",
+    "serial": "27872306",
+    "measurement_date": "2025-10-02",
+    "language": "Spanish"
+  },
+  "dlms_data_types": {
+    "09": {
+      "name": "Octet String",
+      "description": "Variable length string with length prefix",
+      "example": "09083237383732333036",
+      "decode_method": "extract_string_by_length"
+    },
+    "06": {
+      "name": "Double-long unsigned",
+      "description": "32-bit unsigned integer (big-endian)",
+      "example": "0600000A26",
+      "decode_method": "parse_uint32_be",
+      "byte_count": 4
+    },
+    "12": {
+      "name": "Long unsigned",
+      "description": "16-bit unsigned integer (big-endian)",
+      "example": "120501",
+      "decode_method": "parse_uint16_be",
+      "byte_count": 2
+    },
+    "0A": {
+      "name": "Long octet string",
+      "description": "Longer variable length string",
+      "example": "0A1C46503630303930563033523030354D31353228323032353032323929",
+      "decode_method": "extract_string_by_length_long"
+    }
+  },
+  "scale_factors": {
+    "ENERGY": {
+      "unit": "kWh",
+      "scale": 0.001,
+      "description": "Active/Reactive energy - divide by 1000"
+    },
+    "POWER": {
+      "unit": "kW",
+      "scale": 0.001,
+      "description": "Active/Reactive/Apparent power - divide by 1000"
+    },
+    "VOLTAGE": {
+      "unit": "V",
+      "scale": 0.1,
+      "description": "Phase voltages - divide by 10"
+    },
+    "CURRENT": {
+      "unit": "A",
+      "scale": 1.0 / 1800.0,
+      "description": "Phase currents - divide by 1800 (CT ratio related)"
+    },
+    "POWER_FACTOR": {
+      "unit": "",
+      "scale": 0.001,
+      "description": "Power factor dimensionless - divide by 1000"
+    },
+    "FREQUENCY": {
+      "unit": "Hz",
+      "scale": 0.01,
+      "description": "Network frequency - divide by 100"
+    },
+    "ANGLE": {
+      "unit": "°",
+      "scale": 1.0,
+      "description": "Phase angles - no scaling"
+    }
+  },
+  "templates": [
+    {
+      "index": 0,
+      "template_id": "4d0192d3-6cd8-4778-88b1-b9242a4ee3a7",
+      "template_name": "General=IV9o",
+      "excel_sheet": "ID de dispositivo",
+      "description": "Device Identification",
+      "item_count": 10,
+      "data_type": "GENERAL",
+      "items": [
+        {
+          "id": "00000100002A0000FF02,Attribute",
+          "name_es": "Nombre de dispositivo lógico COSEM - Valor",
+          "name_en": "Logical device name - Value",
+          "dlms_type": "09",
+          "unit": "",
+          "scale_factor": null
+        },
+        {
+          "id": "0000010000600100FF02,Attribute",
+          "name_es": "ID de dispositivo 1-Número de serie - Valor",
+          "name_en": "Device ID 1-Serial Number - Value",
+          "dlms_type": "09",
+          "unit": "",
+          "scale_factor": null
+        },
+        {
+          "id": "0000010000600101FF02,Attribute",
+          "name_es": "ID de dispositivo 2-ID de equipo - Valor",
+          "name_en": "Device ID 2-Equipment ID - Value",
+          "dlms_type": "09",
+          "unit": "",
+          "scale_factor": null
+        },
+        {
+          "id": "0000010100000200FF02,Attribute",
+          "name_es": "Identificador de firmware activo - Valor",
+          "name_en": "Active firmware identifier - Value",
+          "dlms_type": "09",
+          "unit": "",
+          "scale_factor": null
+        },
+        {
+          "id": "0000010100000208FF02,Attribute",
+          "name_es": "Firma de firmware activa - Valor",
+          "name_en": "Active firmware signature - Value",
+          "dlms_type": "09",
+          "unit": "",
+          "scale_factor": null
+        },
+        {
+          "id": "0000010101000200FF02,Attribute",
+          "name_es": "Identificador de firmware activo 1 - Valor",
+          "name_en": "Active firmware identifier 1 - Value",
+          "dlms_type": "09",
+          "unit": "",
+          "scale_factor": null
+        },
+        {
+          "id": "0000010101000208FF02,Attribute",
+          "name_es": "Firma de firmware activa 1 - Valor",
+          "name_en": "Active firmware signature 1 - Value",
+          "dlms_type": "09",
+          "unit": "",
+          "scale_factor": null
+        },
+        {
+          "id": "0000010000600192FF02,Attribute",
+          "name_es": "Identificador interno del firmware - Valor",
+          "name_en": "Internal firmware identifier - Value",
+          "dlms_type": "0A",
+          "unit": "",
+          "scale_factor": null
+        },
+        {
+          "id": "00000100006001D4FF02,Attribute",
+          "name_es": "Versión del hardware - Valor",
+          "name_en": "Hardware version - Value",
+          "dlms_type": "09",
+          "unit": "",
+          "scale_factor": null
+        },
+        {
+          "id": "0000010000600100FF02,Attribute",
+          "name_es": "ID de dispositivo 1-Número de serie - Valor",
+          "name_en": "Device ID 1-Serial Number - Value",
+          "dlms_type": "09",
+          "unit": "",
+          "scale_factor": null
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "template_id": "841a35cf-72c6-48b7-9726-a3f53224e513",
+      "template_name": "General=E92u",
+      "excel_sheet": "Información básica",
+      "description": "Basic Information - Battery & Temperature",
+      "item_count": 3,
+      "data_type": "GENERAL",
+      "items": [
+        {
+          "id": "00000100006B0100FF02,Attribute",
+          "name_es": "Voltaje de la batería - Valor",
+          "name_en": "Battery voltage - Value",
+          "dlms_type": "12",
+          "unit": "V",
+          "scale_factor": "VOLTAGE"
+        },
+        {
+          "id": "00000100006B0200FF02,Attribute",
+          "name_es": "Temperatura - Valor",
+          "name_en": "Temperature - Value",
+          "dlms_type": "10",
+          "unit": "°C",
+          "scale_factor": null
+        },
+        {
+          "id": "00000100006B0300FF02,Attribute",
+          "name_es": "Tipo de conexión - Valor",
+          "name_en": "Connection type - Value",
+          "dlms_type": "11",
+          "unit": "",
+          "scale_factor": null
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "template_id": "e75041c6-52d9-496b-b52b-9a512f71ec93",
+      "template_name": "Register=Gzvp",
+      "excel_sheet": "Energía",
+      "description": "Energy Measurements - Active & Reactive Energy",
+      "item_count": 16,
+      "data_type": "REGISTER",
+      "items": [
+        {
+          "id": "0000010000600001FF02,Attribute",
+          "name_es": "Importación de energía activa (+ A) - Valor",
+          "name_en": "Active energy import (+A) - Value",
+          "dlms_type": "06",
+          "unit": "kWh",
+          "scale_factor": "ENERGY"
+        },
+        {
+          "id": "0000010000600081FF02,Attribute",
+          "name_es": "Tasa de importación de energía activa (+ A) 1 - Valor",
+          "name_en": "Active energy import rate 1 (+A) - Value",
+          "dlms_type": "06",
+          "unit": "kWh",
+          "scale_factor": "ENERGY"
+        },
+        {
+          "id": "0000010000600082FF02,Attribute",
+          "name_es": "Tasa de importación de energía activa (+ A) 2 - Valor",
+          "name_en": "Active energy import rate 2 (+A) - Value",
+          "dlms_type": "06",
+          "unit": "kWh",
+          "scale_factor": "ENERGY"
+        },
+        {
+          "id": "0000010000600003FF02,Attribute",
+          "name_es": "Importación de energía reactiva (+ R) (QI + QII) - Valor",
+          "name_en": "Reactive energy import (+R) - Value",
+          "dlms_type": "06",
+          "unit": "kvarh",
+          "scale_factor": "ENERGY"
+        },
+        {
+          "id": "0000010000600101FF02,Attribute",
+          "name_es": "Importación de energía activa (+ A) mes 1  anterior - Valor",
+          "name_en": "Previous month active energy import - Value",
+          "dlms_type": "06",
+          "unit": "kWh",
+          "scale_factor": "ENERGY"
+        },
+        {
+          "id": "0000010000600181FF02,Attribute",
+          "name_es": "Tasa de importación de energía activa (+ A)  mes 1 anterior - Valor",
+          "name_en": "Previous month rate 1 energy - Value",
+          "dlms_type": "06",
+          "unit": "kWh",
+          "scale_factor": "ENERGY"
+        },
+        {
+          "id": "0000010000600182FF02,Attribute",
+          "name_es": "Tasa de importación de energía activa (+ A) 2, mes 1 anterior - Valor",
+          "name_en": "Previous month rate 2 energy - Value",
+          "dlms_type": "06",
+          "unit": "kWh",
+          "scale_factor": "ENERGY"
+        },
+        {
+          "id": "0000010000600103FF02,Attribute",
+          "name_es": "Importación de energía reactiva (+ R) (QI + QII) 1 mes anterior - Valor",
+          "name_en": "Previous month reactive energy - Value",
+          "dlms_type": "06",
+          "unit": "kvarh",
+          "scale_factor": "ENERGY"
+        },
+        {
+          "id": "0000010000200007FF02,Attribute",
+          "name_es": "Tensión instantánea L1 - Valor",
+          "name_en": "Instantaneous voltage L1 - Value",
+          "dlms_type": "12",
+          "unit": "V",
+          "scale_factor": "VOLTAGE"
+        },
+        {
+          "id": "0000010000200008FF02,Attribute",
+          "name_es": "Tensión instantánea L2 - Valor",
+          "name_en": "Instantaneous voltage L2 - Value",
+          "dlms_type": "12",
+          "unit": "V",
+          "scale_factor": "VOLTAGE"
+        },
+        {
+          "id": "0000010000200009FF02,Attribute",
+          "name_es": "Tensión instantánea L3 - Valor",
+          "name_en": "Instantaneous voltage L3 - Value",
+          "dlms_type": "12",
+          "unit": "V",
+          "scale_factor": "VOLTAGE"
+        },
+        {
+          "id": "000001000020000BFF02,Attribute",
+          "name_es": "Corriente instantánea L1 - Valor",
+          "name_en": "Instantaneous current L1 - Value",
+          "dlms_type": "12",
+          "unit": "A",
+          "scale_factor": "CURRENT"
+        },
+        {
+          "id": "000001000020000CFF02,Attribute",
+          "name_es": "Corriente instantánea L2 - Valor",
+          "name_en": "Instantaneous current L2 - Value",
+          "dlms_type": "12",
+          "unit": "A",
+          "scale_factor": "CURRENT"
+        },
+        {
+          "id": "000001000020000DFF02,Attribute",
+          "name_es": "Corriente instantánea L3 - Valor",
+          "name_en": "Instantaneous current L3 - Value",
+          "dlms_type": "12",
+          "unit": "A",
+          "scale_factor": "CURRENT"
+        },
+        {
+          "id": "0000010000300001FF02,Attribute",
+          "name_es": "Potencia de importación activa instantánea (+ A) - Valor",
+          "name_en": "Instantaneous active import power - Value",
+          "dlms_type": "06",
+          "unit": "kW",
+          "scale_factor": "POWER"
+        },
+        {
+          "id": "0000010000550001FF02,Attribute",
+          "name_es": "Último valor medio del factor de potencia - Valor",
+          "name_en": "Last average power factor - Value",
+          "dlms_type": "06",
+          "unit": "",
+          "scale_factor": "POWER_FACTOR"
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "template_id": "4928eefd-fde2-47e6-a842-c0233674570c",
+      "template_name": "DemandRegister=jNVE",
+      "excel_sheet": "Demanda",
+      "description": "Demand Measurements - Current & Historic Demand",
+      "item_count": 44,
+      "data_type": "DEMAND_REGISTER",
+      "note": "Contains 44 demand items with timestamps and historical data"
+    },
+    {
+      "index": 7,
+      "template_id": "c908b25d-cf14-4469-b86c-aac5a71fcc69",
+      "template_name": "Register=4LF/",
+      "excel_sheet": "Valor instantáneo",
+      "description": "Detailed Instantaneous Values",
+      "item_count": 17,
+      "data_type": "REGISTER",
+      "note": "Includes voltage, current, power, frequency, and power factor by phase"
+    },
+    {
+      "index": 8,
+      "template_id": "69c8282a-5c61-4585-9a20-08d4e4e8199e",
+      "template_name": "InstantaneousVectorDiagram=jDoB",
+      "excel_sheet": "Diagrama vectorial instantáneo",
+      "description": "Instantaneous Vector Diagram",
+      "item_count": 12,
+      "data_type": "VECTOR_DIAGRAM"
+    },
+    {
+      "index": 12,
+      "template_id": "21a57afe-5f67-4554-89ad-76a466ba1bed",
+      "template_name": "Clock=wCyF",
+      "excel_sheet": "Fecha y hora",
+      "description": "Clock - Current Date/Time",
+      "item_count": 3,
+      "data_type": "CLOCK"
+    },
+    {
+      "index": 16,
+      "template_id": "89e9b98f-91ee-4e2b-a531-d02955c94769",
+      "template_name": "ProfileGeneric=8PXL",
+      "excel_sheet": "Perfil de carga 1",
+      "description": "Load Profile 1",
+      "item_count": 3,
+      "data_type": "PROFILE"
+    },
+    {
+      "index": 17,
+      "template_id": "ac50e648-c026-4b52-bc5d-7b78b99215b6",
+      "template_name": "ProfileGeneric=tG3B",
+      "excel_sheet": "Perfil de carga 2",
+      "description": "Load Profile 2",
+      "item_count": 3,
+      "data_type": "PROFILE"
+    },
+    {
+      "index": 19,
+      "template_id": "70a92eb8-d1fa-436a-9b10-d34cbbc98b10",
+      "template_name": "EndOfBillingPeriod=63Xr",
+      "excel_sheet": "Período de facturación",
+      "description": "End of Billing Period Configuration",
+      "item_count": 1,
+      "data_type": "BILLING_PERIOD"
+    }
+  ],
+  "timestamp_format": {
+    "format": "YYYY-MM-DD,dd HH:MM:SS",
+    "example": "2025-10-02,04 11:15:00",
+    "note": "Contains day of week as two-digit number"
+  },
+  "validation_samples": [
+    {
+      "description": "Serial Number Validation",
+      "cfg_field": "ID de dispositivo 1-Número de serie",
+      "cfg_raw": "09083237383732333036",
+      "cfg_decoded": "27872306",
+      "excel_value": "27872306",
+      "match": true
+    },
+    {
+      "description": "Active Energy Import",
+      "cfg_field": "Importación de energía activa (+ A)",
+      "cfg_raw": "0600000A26",
+      "cfg_decoded": 2598,
+      "applied_scale": 0.001,
+      "final_value": 2.598,
+      "excel_value": 2.598,
+      "unit": "kWh",
+      "match": true
+    },
+    {
+      "description": "Voltage L1",
+      "cfg_field": "Tensión instantánea L1",
+      "cfg_raw": "120501",
+      "cfg_decoded": 1281,
+      "applied_scale": 0.1,
+      "final_value": 128.1,
+      "excel_value": 128.1,
+      "unit": "V",
+      "match": true
+    },
+    {
+      "description": "Current L1",
+      "cfg_field": "Corriente instantánea L1",
+      "cfg_raw": "120009",
+      "cfg_decoded": 9,
+      "applied_scale": "1/1800",
+      "final_value": 0.005,
+      "excel_value": 0.005,
+      "unit": "A",
+      "match": true
+    }
+  ],
+  "parser_development_notes": {
+    "priority_templates": [
+      "General=IV9o (Device ID)",
+      "Register=Gzvp (Energy Data)",
+      "DemandRegister=jNVE (Demand Data)",
+      "Register=4LF/ (Instantaneous Values)",
+      "ProfileGeneric (Load Profiles)"
+    ],
+    "dlms_decoder_requirements": [
+      "Support type bytes 09, 06, 12, 0A",
+      "Handle big-endian byte order",
+      "Decode UTF-8 strings with length prefix",
+      "Apply scale factors per data type"
+    ],
+    "test_strategy": [
+      "Decode all 209 CFG values",
+      "Compare with Excel reference values",
+      "Validate scale factor application",
+      "Check timestamp parsing",
+      "Verify device ID consistency"
+    ]
+  }
+}

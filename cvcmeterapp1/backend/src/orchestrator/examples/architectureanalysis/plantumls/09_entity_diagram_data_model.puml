@@ -1,0 +1,45 @@
+@startuml entity_diagram
+!theme plain
+skinparam backgroundColor #F5F5F5
+
+entity PowerReading {
+    *sr: INTEGER (sequence record)
+    --
+    timestamp: DATETIME
+    profile: VARCHAR(255)
+    p_imported: DECIMAL(12,6)
+    q_imported: DECIMAL(12,6)
+    p_exported: DECIMAL(12,6)
+    q_exported: DECIMAL(12,6)
+}
+
+entity VIReadings {
+    *sr: INTEGER
+    --
+    timestamp: DATETIME
+    profile: VARCHAR(255)
+    v1: DECIMAL(8,3)
+    v2: DECIMAL(8,3)
+    v3: DECIMAL(8,3)
+    i: DECIMAL(8,3)
+    i1: DECIMAL(8,3)
+    i2: DECIMAL(8,3)
+    i3: DECIMAL(8,3)
+    fp: DECIMAL(4,3)
+}
+
+entity ImportStatistics {
+    *id: UUID
+    --
+    total_readings: INTEGER
+    successful_readings: INTEGER
+    failed_readings: INTEGER
+    errors: TEXT[]
+    is_success: BOOLEAN
+    created_at: TIMESTAMP
+}
+
+PowerReading }o--|| ImportStatistics
+VIReadings }o--|| ImportStatistics
+
+@enduml

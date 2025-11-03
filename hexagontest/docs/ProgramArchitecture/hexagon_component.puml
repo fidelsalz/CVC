@@ -1,0 +1,52 @@
+@startuml hexagon_component
+!define COMPONENT_STYLE
+skinparam backgroundColor #FEFEFE
+skinparam componentBackgroundColor #E1F5FE
+skinparam componentBorderColor #0277BD
+
+package "External Sources" {
+  component [Array Data] as Data
+}
+
+package "Inbound Adapters" {
+  component [ArrayMeterReadingAdapter] as ArrayAdapter
+}
+
+package "Hexagon - Core Application" {
+  package "Ports" {
+    interface "MeterReadingInputPort" as InputPort
+    interface "MeterReadingRepositoryPort" as RepositoryPort
+    interface "MeterReadingValidationPort" as ValidationPort
+    interface "MeterReadingNotificationPort" as NotificationPort
+    component [MeterReading Model] as Model
+  }
+
+  component [MeterReadingUseCase] as UseCase
+}
+
+package "Outbound Adapters" {
+  component [Database Adapter] as DbAdapter
+  component [Validation Adapter] as ValidatorAdapter
+  component [Notification Adapter] as NotificationAdapter
+}
+
+package "External Systems" {
+  component [Database] as Db
+  component [Notification Service] as NotifService
+}
+
+' Connections
+Data --> ArrayAdapter
+ArrayAdapter --> InputPort
+InputPort --> UseCase
+UseCase --> RepositoryPort
+UseCase --> ValidationPort
+UseCase --> NotificationPort
+RepositoryPort --> DbAdapter
+ValidationPort --> ValidatorAdapter
+NotificationPort --> NotificationAdapter
+DbAdapter --> Db
+NotificationAdapter --> NotifService
+Model --> UseCase
+
+@enduml

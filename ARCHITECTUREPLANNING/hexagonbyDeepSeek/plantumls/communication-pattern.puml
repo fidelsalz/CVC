@@ -1,0 +1,92 @@
+@startuml CommunicationPatterns
+
+skinparam packageBackgroundColor<<frontend>> #E3F2FD
+skinparam packageBackgroundColor<<gateway>> #F3E5F5
+skinparam packageBackgroundColor<<dataHexagon>> #E8F5E9
+skinparam packageBackgroundColor<<mgmtHexagon>> #FFF3E0
+skinparam packageBackgroundColor<<storage>> #FCE4EC
+skinparam packageBackgroundColor<<events>> #F1F8E9
+
+actor "Operator" as User
+
+package "Frontend" <<frontend>> {
+  component "SvelteKit Frontend" as FrontendComponent
+}
+
+package "Gateway" <<gateway>> {
+  component "FastAPI Gateway" as GatewayComponent
+}
+
+package "Meter Data Hexagon" <<dataHexagon>> {
+  component "Data Hexagon" as DataHexagonComponent
+}
+
+package "Meter Management Hexagon" <<mgmtHexagon>> {
+  component "Management Hexagon" as MgmtHexagonComponent
+}
+
+package "Data Storage" <<storage>> {
+  database "Time-Series DB" as TSDB
+  database "Relational DB" as RDB
+}
+
+package "Messaging" <<events>> {
+  queue "Event Bus" as Events
+}
+
+note top of User
+  Frontend Communication Flow
+  - Access Dashboard
+  - HTTP Requests
+  - Real-time Updates
+end note
+
+User -> FrontendComponent : Access Dashboard
+FrontendComponent -> GatewayComponent : GET /api/dashboard
+GatewayComponent -> DataHexagonComponent : getConsumptionData()
+GatewayComponent -> MgmtHexagonComponent : getMeterStatus()
+GatewayComponent -> FrontendComponent : Aggregated Response
+
+note top of DataHexagonComponent
+  Meter Data Flow
+  - meterRegistered(meterId)
+  - initializeMeterData(meterId)
+  - measurementProcessed(meterId)
+end note
+
+MgmtHexagonComponent -> DataHexagonComponent : meterRegistered(meterId)
+DataHexagonComponent -> TSDB : initializeMeterData(meterId)
+
+DataHexagonComponent -> Events : measurementProcessed(meterId)
+MgmtHexagonComponent -> Events : meterStatusChanged(meterId, status)
+
+note top of GatewayComponent
+  Error Handling & Real-time Updates
+  - POST /api/meters/configure
+  - WebSocket /api/live
+  - meterDataUpdate
+end note
+
+FrontendComponent -> GatewayComponent : POST /api/meters/configure
+GatewayComponent -> MgmtHexagonComponent : configureMeter(config)
+MgmtHexagonComponent -> GatewayComponent : ConfigurationError
+GatewayComponent -> FrontendComponent : 400 Bad Request
+
+FrontendComponent -> GatewayComponent : WebSocket /api/live
+GatewayComponent -> FrontendComponent : meterDataUpdate
+GatewayComponent -> FrontendComponent : meterStatusUpdate
+
+note right of Events
+  Async communication
+  between hexagons
+  Loose coupling
+end note
+
+legend right
+  | Color | Meaning |
+  | <#LightBlue> | Frontend Flow |
+  | <#LightGreen> | Data Flow |
+  | <#LightYellow> | Error Flow |
+  | <#LightCoral> | Real-time Flow |
+end legend
+@enduml

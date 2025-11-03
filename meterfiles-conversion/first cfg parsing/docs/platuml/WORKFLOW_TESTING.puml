@@ -1,0 +1,98 @@
+@startuml WORKFLOW_TESTING
+!theme plain
+title Testing Workflow - Parse & Validate Against Excel
+
+actor Tester
+participant "Test Script" as script
+participant "CFGParser" as parser
+participant "CFGValidator" as validator
+participant "Excel Loader" as excel
+participant "Comparison Engine" as compare
+participant "Report Generator" as report
+
+Tester -> script: Run parse_and_validate.py
+activate script
+
+note over script
+    This is OPTIONAL
+    Test/QA only
+    Not in production
+end note
+
+script -> parser: parse_file(cfg_path)
+activate parser
+parser --> script: MeasurementSet
+deactivate parser
+
+script -> validator: validate_measurement_set(mset, xlsx_path)
+activate validator
+
+validator -> excel: load_workbook(xlsx_path)
+activate excel
+excel --> validator: Sheet data
+deactivate excel
+
+validator -> validator: Extract reference values\nfrom Excel sheets
+
+loop For each measurement type
+    validator -> compare: compare_values()
+    activate compare
+
+    compare -> compare: Get parsed value
+    compare -> compare: Get expected value
+    compare -> compare: Calculate difference
+
+    alt Match (within tolerance)
+        compare --> validator: ✓ PASS
+    else No match
+        compare --> validator: ✗ FAIL
+    end
+    deactivate compare
+end
+
+validator -> report: Generate ValidationReport
+activate report
+report -> report: Calculate statistics
+report -> report: Determine status
+report --> validator: Complete report
+deactivate report
+
+validator --> script: ValidationReport
+deactivate validator
+
+script -> script: Export CSV
+script -> script: Save JSON report
+script -> script: Print summary
+
+script --> Tester: ✓ Complete\n(Match rate: 100%)
+
+deactivate script
+
+note over validator
+    Separate module
+    Only loaded when needed
+    Can be skipped in production
+end note
+
+note over excel
+    External dependency (openpyxl)
+    Only for testing
+    Not in production path
+end note
+
+note over compare
+    Numeric comparison
+    Configurable tolerance
+    Detailed tracking
+end note
+
+legend right
+    Validation tests:
+    • Device ID match
+    • Energy values
+    • Voltage readings
+    • Current measurements
+    • Timestamps
+end legend
+
+@enduml

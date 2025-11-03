@@ -1,0 +1,37 @@
+@startuml usecase_diagram
+!theme plain
+skinparam backgroundColor #F5F5F5
+
+left to right direction
+
+actor "Data Analyst" as analyst
+actor "System Administrator" as admin
+actor "Automated Process" as automation
+
+rectangle "CVC Meter App" {
+    usecase "Import Power Readings\nfrom CSV" as UC1
+    usecase "Import VI Readings\nfrom CSV" as UC2
+    usecase "Query Power Readings\n(future)" as UC3
+    usecase "Aggregate Readings\nby Time Period\n(future)" as UC4
+    usecase "Export Data\n(future)" as UC5
+    usecase "Configure Application\n(future)" as UC6
+    usecase "Monitor System\nHealth\n(future)" as UC7
+
+    UC1 -.-> UC3 : extends
+    UC2 -.-> UC3 : extends
+    UC3 -.-> UC4 : uses
+    UC4 -.-> UC5 : uses
+}
+
+analyst --> UC1
+analyst --> UC3
+analyst --> UC4
+analyst --> UC5
+
+admin --> UC6
+admin --> UC7
+
+automation --> UC1
+automation --> UC2
+
+@enduml

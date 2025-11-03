@@ -1,0 +1,84 @@
+@startuml WORKFLOW_ARCHITECTURE
+!theme plain
+title System Architecture - Decoupled Components
+
+package "CFG Parser Application" {
+
+    package "Core Parsing (Production)" {
+        component [CFG File\n(.cfg)] as cfg_file
+        component [CFGParser] as parser
+        component [DLMSDecoder] as decoder
+        component [ScaleFactorManager] as scaler
+        component [TimestampParser] as timer
+        component [MeasurementSet\n(Output)] as output
+    }
+
+    package "Optional Testing (Test-Only)" {
+        component [CFGValidator] as validator
+        component [Excel File\n(.xlsx)] as excel_file
+        component [ValidationReport] as report
+    }
+
+    package "External Outputs" {
+        component [CSV Export] as out_csv
+        component [JSON Export] as out_json
+        component [Database\n(Future)] as out_database
+    }
+}
+
+' Core parsing flow
+cfg_file --> parser: Load JSON
+parser --> decoder: Decode hex values
+decoder --> scaler: Apply scale factors
+parser --> timer: Parse timestamps
+scaler --> output: Create Measurement
+timer --> output: Add timestamp
+
+' Optional validation flow
+output -.-> validator: (Optional - Test only)
+excel_file -.-> validator
+validator -.-> report: Compare values
+
+' Output flows
+output --> out_csv: Export
+output --> out_json: Export
+output --> out_database: Store
+
+' Styling
+skinparam packageBackgroundColor #F0F0F0
+skinparam componentBackgroundColor #FFFFFF
+skinparam component {
+    BorderColor #333333
+}
+
+' Color the packages instead of components
+note as N1
+    Green = Production
+    Pink = Testing
+    Blue = External
+end note
+
+note right of cfg_file
+    Input file
+    Production use case
+end note
+
+note right of validator
+    Optional component
+    Test/QA only
+    Not required for production
+end note
+
+note right of output
+    Main data structure
+    Serializable to JSON
+    Ready for FastAPI
+end note
+
+legend right
+    |<#90EE90> Production (Required) |
+    |<#FFB6C6> Testing (Optional) |
+    |<#87CEEB> External Integration |
+end legend
+
+@enduml

@@ -1,0 +1,87 @@
+@startuml TeamResponsibilities
+actor "Frontend Agent" as FrontendDev
+actor "Gateway Agent" as GatewayDev
+actor "Data Hexagon Agent" as DataDev
+actor "Management Hexagon Agent" as MgmtDev
+actor "Infrastructure Agent" as InfraDev
+
+package "Frontend Domain" {
+  [SvelteKit Application] as Frontend
+  [UI Components] as UI
+  [Client State] as State
+}
+
+package "Gateway Domain" {
+  [API Gateway] as Gateway
+  [Route Handlers] as Routes
+  [Middleware] as Middleware
+}
+
+package "Data Hexagon Domain" {
+  [Analytics Engine] as Analytics
+  [Data Processing] as Processing
+  [Time-Series Logic] as TSLogic
+}
+
+package "Management Hexagon Domain" {
+  [Device Manager] as DeviceMgr
+  [Health Monitor] as Health
+  [Protocol Handlers] as Protocols
+}
+
+package "Infrastructure Domain" {
+  [Databases] as DBs
+  [Deployment] as Deploy
+  [Monitoring] as Monitor
+}
+
+FrontendDev --> Frontend
+FrontendDev --> UI
+FrontendDev --> State
+
+GatewayDev --> Gateway
+GatewayDev --> Routes
+GatewayDev --> Middleware
+
+DataDev --> Analytics
+DataDev --> Processing
+DataDev --> TSLogic
+
+MgmtDev --> DeviceMgr
+MgmtDev --> Health
+MgmtDev --> Protocols
+
+InfraDev --> DBs
+InfraDev --> Deploy
+InfraDev --> Monitor
+
+Frontend ..> Gateway : Consumes API
+Gateway ..> Analytics : Calls business logic
+Gateway ..> DeviceMgr : Calls business logic
+Analytics ..> DBs : Data persistence
+DeviceMgr ..> DBs : Data persistence
+
+note bottom of FrontendDev
+  Focus: User Experience
+  Tools: SvelteKit, TypeScript
+  Concerns: UI/UX, Performance
+end note
+
+note bottom of GatewayDev
+  Focus: API Design
+  Tools: FastAPI, Python
+  Concerns: Security, Performance
+end note
+
+note bottom of DataDev
+  Focus: Analytics & Data
+  Tools: Python, Data Science
+  Concerns: Accuracy, Performance
+end note
+
+note bottom of MgmtDev
+  Focus: Device Management
+  Tools: Python, Protocols
+  Concerns: Reliability, Monitoring
+end note
+@enduml

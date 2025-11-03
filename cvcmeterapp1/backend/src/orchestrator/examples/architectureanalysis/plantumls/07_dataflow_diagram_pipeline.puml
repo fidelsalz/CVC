@@ -1,0 +1,44 @@
+@startuml data_flow_diagram
+!theme plain
+skinparam backgroundColor #F5F5F5
+
+' Data Flow Diagram: CSV Power Reading Import Pipeline
+
+actor User as userActor
+
+cloud "CSV File Source" as csvSource {
+    component "CSV File" as csvDataFile
+}
+
+rectangle "Processing" {
+    component "1. Open CSV" as procOpenCSV
+    component "2. Read Batch" as procReadBatch
+    component "3. Parse Rows" as procParseRows
+    component "4. Map to DTO" as procMapDTO
+    component "5. Process Reading" as procProcessReading
+    component "6. Collect Stats" as procCollectStats
+    component "7. Close CSV" as procCloseCSV
+}
+
+storage "PowerReading Objects" as powerReadingStore {
+    database "Memory Buffer" as bufferStore
+}
+
+storage "Results" as resultsStore {
+    database "Result Statistics" as statsStore
+}
+
+userActor --> csvDataFile
+csvDataFile --> procOpenCSV
+procOpenCSV --> procReadBatch
+procReadBatch --> procParseRows
+procParseRows --> bufferStore
+bufferStore --> procMapDTO
+procMapDTO --> bufferStore
+bufferStore --> procProcessReading
+procProcessReading --> procCollectStats
+procCollectStats --> statsStore
+bufferStore --> procCloseCSV
+procCloseCSV --> userActor
+
+@enduml

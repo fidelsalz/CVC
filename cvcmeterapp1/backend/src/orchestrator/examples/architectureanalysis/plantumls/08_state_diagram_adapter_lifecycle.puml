@@ -1,0 +1,39 @@
+@startuml state_diagram
+!theme plain
+skinparam backgroundColor #F5F5F5
+
+[*] --> Idle
+
+Idle --> Connecting : connect()
+Connecting --> Connected : file opened\nreader initialized
+Connected --> Idle : disconnect()
+Idle --> [*]
+
+Connected --> Reading : receive_reading()\nreceive_batch()
+Reading --> Reading : next row available
+Reading --> StreamEnd : EOF reached
+StreamEnd --> Connected : internal state
+Connected --> Disconnecting : disconnect()
+Disconnecting --> Idle : file closed
+
+Note right of Idle
+    Adapter created
+    Not yet connected to CSV
+end note
+
+Note right of Connected
+    CSV file open
+    Ready for reads
+end note
+
+Note right of Reading
+    Consuming stream
+    Parsing rows
+end note
+
+Note right of StreamEnd
+    All data consumed
+    Returns empty/None
+end note
+
+@enduml

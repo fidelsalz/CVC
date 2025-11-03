@@ -1,0 +1,68 @@
+@startuml robustness_diagram
+!theme plain
+skinparam backgroundColor #F5F5F5
+
+' Define styling for robustness diagram elements
+skinparam boundaryBackgroundColor #E6F3FF
+skinparam boundaryBorderColor #0066CC
+skinparam controlBackgroundColor #FFF4E6
+skinparam controlBorderColor #FF9900
+skinparam entityBackgroundColor #E6FFE6
+skinparam entityBorderColor #00CC00
+
+' Robustness objects
+boundary "CSV File Interface" as csvBoundary
+control "ImportPowerReadingsHandler" as handlerControl
+entity "PowerReadingDTO" as dtoEntity
+entity "ImportPowerReadingsResult" as resultEntity
+
+' Boundary initiates request
+csvBoundary -> handlerControl : read_batch()
+activate handlerControl
+
+' Error handling path 1: Stream Error
+handlerControl -> resultEntity : log_error()
+activate resultEntity
+resultEntity -> resultEntity : failed_readings++
+deactivate resultEntity
+note right of handlerControl: Stream Error\nContinue Processing
+
+' Error handling path 2: Parse Error
+handlerControl -> resultEntity : log_error()
+activate resultEntity
+resultEntity -> resultEntity : failed_readings++
+deactivate resultEntity
+note right of handlerControl: Parse Error\nContinue Processing
+
+' Error handling path 3: Mapping Error
+handlerControl -> dtoEntity : map_failed()
+activate dtoEntity
+note right of dtoEntity: Mapping failed
+deactivate dtoEntity
+handlerControl -> resultEntity : log_error()
+activate resultEntity
+resultEntity -> resultEntity : failed_readings++
+deactivate resultEntity
+note right of handlerControl: Mapping Error\nContinue Processing
+
+' Error handling path 4: Processing Error
+handlerControl -> resultEntity : log_error()
+activate resultEntity
+resultEntity -> resultEntity : failed_readings++
+deactivate resultEntity
+note right of handlerControl: Processing Error\nContinue Processing
+
+' Success path
+handlerControl -> dtoEntity : validate_and_process()
+activate dtoEntity
+dtoEntity -> handlerControl : valid_dto
+deactivate dtoEntity
+handlerControl -> resultEntity : record_success()
+activate resultEntity
+resultEntity -> resultEntity : successful_readings++
+deactivate resultEntity
+note right of handlerControl: Success\nData processed
+
+deactivate handlerControl
+
+@enduml

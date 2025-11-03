@@ -1,0 +1,93 @@
+@startuml hexagon_classes
+!define ABSTRACT_STYLE
+skinparam backgroundColor #FEFEFE
+skinparam classFontSize 11
+skinparam classBackgroundColor #E3F2FD
+
+package "ports" {
+  package "models" {
+    class MeterReading {
+      - meter_id: str
+      - i1: float
+      - i2: float
+      - i3: float
+      - timestamp: datetime
+    }
+  }
+
+  package "inbound" {
+    interface MeterReadingInputPort {
+      {abstract} +process_reading(reading: MeterReading): None
+    }
+  }
+
+  package "outbound" {
+    interface MeterReadingRepositoryPort {
+      {abstract} +save(reading: MeterReading): None
+      {abstract} +get_by_id(meter_id: str): Optional[MeterReading]
+    }
+
+    interface MeterReadingValidationPort {
+      {abstract} +validate(reading: MeterReading): bool
+    }
+
+    interface MeterReadingNotificationPort {
+      {abstract} +notify_reading_received(reading: MeterReading): None
+      {abstract} +notify_anomaly(reading: MeterReading, reason: str): None
+    }
+  }
+}
+
+package "adapters" {
+  package "inbound" {
+    class ArrayMeterReadingAdapter {
+      - data: List[dict]
+      + __init__(data: List[dict]): None
+      + process_reading(reading: MeterReading): None
+      + get_all_readings(): List[MeterReading]
+    }
+  }
+
+  package "outbound" {
+    class DatabaseRepositoryAdapter {
+      + save(reading: MeterReading): None
+      + get_by_id(meter_id: str): Optional[MeterReading]
+    }
+
+    class BusinessValidationAdapter {
+      + validate(reading: MeterReading): bool
+    }
+
+    class EmailNotificationAdapter {
+      + notify_reading_received(reading: MeterReading): None
+      + notify_anomaly(reading: MeterReading, reason: str): None
+    }
+  }
+}
+
+package "application" {
+  class MeterReadingUseCase {
+    - input_port: MeterReadingInputPort
+    + __init__(input_port: MeterReadingInputPort): None
+    + consume_readings(readings: List[MeterReading]): None
+    - _process_single_reading(reading: MeterReading): None
+  }
+}
+
+' Relationships
+ArrayMeterReadingAdapter ..|> MeterReadingInputPort
+DatabaseRepositoryAdapter ..|> MeterReadingRepositoryPort
+BusinessValidationAdapter ..|> MeterReadingValidationPort
+EmailNotificationAdapter ..|> MeterReadingNotificationPort
+
+MeterReadingUseCase --> MeterReadingInputPort
+MeterReading --> MeterReadingInputPort
+MeterReading --> MeterReadingUseCase
+
+note right of MeterReadingUseCase
+  Depends on abstractions,
+  not concrete implementations
+  (Inversion of Control)
+end note
+
+@enduml

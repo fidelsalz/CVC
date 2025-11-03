@@ -1,0 +1,91 @@
+@startuml WORKFLOW_PRODUCTION
+!theme plain
+title Production Workflow - CFG Parsing Only
+
+actor User
+participant "FastAPI App" as app
+participant "CFGParser" as parser
+participant "DLMSDecoder" as decoder
+participant "ScaleFactorManager" as scaler
+participant "Database/Storage" as storage
+
+User -> app: Upload .cfg file
+activate app
+
+app -> parser: parse_file(cfg_path)
+activate parser
+
+parser -> parser: Load JSON
+parser -> parser: Extract device info
+
+loop For each template
+    parser -> parser: Get template
+
+    loop For each item
+        parser -> decoder: decode(hex_value)
+        activate decoder
+        decoder --> parser: decoded_value (int/str)
+        deactivate decoder
+
+        alt Is numeric value
+            parser -> scaler: apply_scale(value, type)
+            activate scaler
+            scaler --> parser: scaled_value (float)
+            deactivate scaler
+        else Is string value
+            parser -> parser: Create DEVICE_ID measurement
+        end
+
+        parser -> parser: Create Measurement object
+    end
+end
+
+parser -> parser: Create MeasurementSet
+parser --> app: MeasurementSet
+deactivate parser
+
+app -> app: Serialize to JSON
+
+alt Output to CSV
+    app -> storage: Export CSV
+    storage --> app: ✓ Success
+else Output to JSON
+    app -> storage: Export JSON
+    storage --> app: ✓ Success
+else Output to Database
+    app -> storage: Insert records
+    storage --> app: ✓ Success
+end
+
+app --> User: Return results
+
+deactivate app
+
+note over parser
+    No external dependencies
+    No Excel files
+    No validation steps
+    Pure parsing logic
+end note
+
+note over decoder, scaler
+    Utility modules
+    Self-contained
+    Reusable
+end note
+
+note over storage
+    Multiple output options
+    User chooses format
+end note
+
+legend right
+    Duration for 27872306 meter:
+    • Parse: 100-200ms
+    • Decode: 50-100ms
+    • Scale: 10-20ms
+    • Total: 200-300ms
+    (Without I/O)
+end legend
+
+@enduml

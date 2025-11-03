@@ -1,0 +1,253 @@
+@startuml HexagonalArchitectureComplete
+!define HEXAGON_COLOR #FF6B6B
+!define PORT_COLOR #4ECDC4
+!define ADAPTER_COLOR #FFE66D
+!define CORE_COLOR #95E1D3
+!define DB_COLOR #A8E6CF
+!define QUEUE_COLOR #FFB6B9
+
+skinparam linetype ortho
+skinparam rectangle {
+    BorderColor #333333
+    BackgroundColor #FFFFFF
+    FontColor #333333
+}
+
+skinparam package {
+    BorderColor #555555
+    BackgroundColor #F9F9F9
+}
+
+title Hexagonal Architecture: Meter Data Analytics Platform\nwith Ports & Adapters
+
+' ============================================================================
+' EXTERNAL INPUT LAYER (Driving/Primary Actors)
+' ============================================================================
+package "External Systems" #F0F0F0 {
+    [IoT Meters] as IoTMeters
+    [Management Systems] as MgmtSystems
+    [Mobile Devices] as MobileDevices
+}
+
+' ============================================================================
+' UNIFIED INGESTION PORT
+' ============================================================================
+package "Primary Ports (Driving)" #FFE6E6 {
+    interface "<<port>>\nUnified Data\nIngestion Port" as IngestionPort
+    rectangle "Mixed Meter Events\n(Data + Management)" as MixedEvents
+}
+
+' ============================================================================
+' API GATEWAY (Entry Point & Orchestrator)
+' ============================================================================
+package "API Gateway Layer" #FFF9E6 {
+    rectangle "FastAPI Gateway\nOrchestrator" as Gateway {
+        rectangle "Request\nDecomposer" as Decomposer
+        rectangle "Response\nAggregator" as Aggregator
+        rectangle "Cross-Cutting\nConcerns" as CrossConcerns
+    }
+
+    note right of Gateway
+        Single entry point for frontend
+        Handles authentication, routing,
+        rate limiting, caching directives
+    end note
+}
+
+' ============================================================================
+' METER DATA HEXAGON
+' ============================================================================
+package "Meter Data Hexagon" #FFE6F0 {
+
+    ' Internal hexagon structure
+    rectangle "Business Logic Layer" as DataBusinessLogic {
+        rectangle "Application Service:\nMeterDataAnalytics" as DataAppService {
+            rectangle "- Process readings\n- Validate data\n- Compute trends\n- Detect anomalies" as DataUseCases
+        }
+
+        rectangle "Domain Model" as DataDomain {
+            rectangle "- Consumption Entity\n- PowerQuality Entity\n- LoadProfile Entity\n- Measurement VO" as DataEntities
+        }
+    }
+
+    ' Primary ports (interfaces to hexagon)
+    rectangle "<<port>>\nSecondary Ports" as DataPorts {
+        interface "TimeSeriesRepository" as TSRepo
+        interface "CacheRepository" as DataCacheRepo
+        interface "EventPublisher" as DataEventPub
+    }
+}
+
+' ============================================================================
+' METER MANAGEMENT HEXAGON
+' ============================================================================
+package "Meter Management Hexagon" #F0FFE6 {
+
+    ' Internal hexagon structure
+    rectangle "Business Logic Layer" as MgmtBusinessLogic {
+        rectangle "Application Service:\nMeterManagementService" as MgmtAppService {
+            rectangle "- Lifecycle mgmt\n- Health monitoring\n- Config validation\n- Alert generation" as MgmtUseCases
+        }
+
+        rectangle "Domain Model" as MgmtDomain {
+            rectangle "- MeterDevice Entity\n- DeviceHealth Entity\n- Configuration Entity\n- FirmwareVersion VO" as MgmtEntities
+        }
+    }
+
+    ' Secondary ports
+    rectangle "<<port>>\nSecondary Ports" as MgmtPorts {
+        interface "DeviceRepository" as DeviceRepo
+        interface "CacheRepository" as MgmtCacheRepo
+        interface "AlertPublisher" as AlertPub
+    }
+}
+
+' ============================================================================
+' DATA FLOW: From Input to Hexagons
+' ============================================================================
+rectangle "Data Router / Splitter" as Splitter {
+    rectangle "Route by type:\n- meterData → Data Hexagon\n- meterMgmt → Mgmt Hexagon" as RoutingLogic
+}
+
+' ============================================================================
+' SECONDARY PORTS & ADAPTERS (Driven/Secondary Actors)
+' ============================================================================
+
+package "Secondary Ports & Adapters (Persistence)" #FFE6E6 {
+
+    ' Time-Series Database Adapter
+    rectangle "<<adapter>>\nTimeSeries DB\nAdapter" as TSAdapter {
+        rectangle "- Write time-series data\n- Query by time range\n- Aggregate metrics\n- Data retention policies" as TSAdapterOps
+    }
+
+    ' Relational Database Adapter
+    rectangle "<<adapter>>\nRelational DB\nAdapter" as RelAdapter {
+        rectangle "- CRUD device records\n- Complex queries\n- Transactional integrity\n- Relationship queries" as RelAdapterOps
+    }
+
+    ' Cache Adapters
+    rectangle "<<adapter>>\nCache\nAdapter" as CacheAdapter {
+        rectangle "- Store recent queries\n- Invalidate on updates\n- TTL policies\n- Distributed cache" as CacheAdapterOps
+    }
+
+    ' Message Queue Adapters
+    rectangle "<<adapter>>\nMessage Queue\nAdapter" as QueueAdapter {
+        rectangle "- Publish meter events\n- Publish health alerts\n- Subscribe to commands\n- Async processing" as QueueAdapterOps
+    }
+}
+
+' ============================================================================
+' ACTUAL DATABASES & EXTERNAL SYSTEMS
+' ============================================================================
+package "External Infrastructure" #F0F0F0 {
+    database "Time-Series DB\n(InfluxDB/TimescaleDB)" as TSDB
+    database "Relational DB\n(PostgreSQL)" as RDB
+    rectangle "Message Queue\n(RabbitMQ/Kafka)" as MQ
+    rectangle "Cache Layer\n(Redis)" as Redis
+}
+
+' ============================================================================
+' FRONTEND LAYER (Driving/Primary Actor)
+' ============================================================================
+package "Frontend (Client)" #E6F9FF {
+    rectangle "SvelteKit\nFrontend App" as Frontend {
+        rectangle "- Meters Dashboard\n- Data Visualizations\n- Management Controls\n- Real-time Updates" as FrontendUI
+    }
+}
+
+' ============================================================================
+' CONNECTIONS & DATA FLOW
+' ============================================================================
+
+' External to Input
+IoTMeters --> IngestionPort : "Mixed meter\ndata events"
+MgmtSystems --> IngestionPort : "Management\nevents"
+MobileDevices --> IngestionPort : "Configuration\ncommands"
+
+' Input to Gateway
+IngestionPort --> Gateway : "Combined\ndata stream"
+MixedEvents --> Gateway
+
+' Gateway Internal Flow
+Gateway --> Decomposer : "Route based on\nevent type"
+Decomposer --> Splitter : "Decomposed\nevents"
+
+' Splitter to Hexagons
+Splitter --> DataAppService : "Meter readings\nfor analysis"
+Splitter --> MgmtAppService : "Device events\nfor management"
+
+' Hexagon Internal (showing ports)
+DataAppService --> DataDomain : "Use domain\nlogic"
+DataDomain --> TSRepo : "Persist to\ntime-series"
+
+MgmtAppService --> MgmtDomain : "Use domain\nlogic"
+MgmtDomain --> DeviceRepo : "Persist to\nrelational"
+
+' Cache interactions
+DataAppService ..> DataCacheRepo : "Cache\nqueries"
+MgmtAppService ..> MgmtCacheRepo : "Cache\nconfigs"
+
+' Event Publishing
+DataAppService --> DataEventPub : "Publish\ndata events"
+MgmtAppService --> AlertPub : "Publish\nalerts"
+
+' Ports to Adapters
+TSRepo --> TSAdapter : "Time-series\noperations"
+DeviceRepo --> RelAdapter : "Device\noperations"
+DataCacheRepo --> CacheAdapter : "Cache\noperations"
+MgmtCacheRepo --> CacheAdapter
+DataEventPub --> QueueAdapter : "Event\npublishing"
+AlertPub --> QueueAdapter
+
+' Adapters to External Systems
+TSAdapter --> TSDB : "Read/Write\ntime-series"
+RelAdapter --> RDB : "Read/Write\ndevice data"
+CacheAdapter --> Redis : "Store/Retrieve\ncached data"
+QueueAdapter --> MQ : "Publish/Subscribe\nevents"
+
+' Gateway Response Aggregation
+TSRepo ..> Aggregator : "Query data"
+DeviceRepo ..> Aggregator : "Query management"
+Aggregator --> CrossConcerns : "Prepare response"
+
+' Gateway to Frontend
+Gateway --> Frontend : "HTTP/REST\nComposite endpoints"
+Frontend --> Gateway : "HTTP Requests\n/api/meters/data\n/api/meters/management"
+
+' ============================================================================
+' LEGEND & ANNOTATIONS
+' ============================================================================
+
+note right of DataPorts
+    Secondary Ports define
+    contracts for persistence
+    and async communication
+end note
+
+note right of TSAdapter
+    Adapters implement ports
+    Decouple hexagon from
+    external technology choices
+end note
+
+note bottom of Decomposer
+    Initial Processing:
+    Mixed input split and routed
+    to appropriate hexagons
+end note
+
+note left of Frontend
+    Frontend communicates
+    ONLY through Gateway
+    Never directly with hexagons
+end note
+
+legend right
+    | <#FFE6F0> Meter Data Hexagon | Primary domain logic |
+    | <#F0FFE6> Meter Management Hexagon | Device/health domain logic |
+    | <#FFF9E6> API Gateway | Entry point & orchestrator |
+    | <#FFE6E6> Adapters | Technology implementations |
+    | <#F0F0F0> External Systems | Databases, queues, devices |
+endlegend
+
+@enduml

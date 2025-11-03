@@ -1,0 +1,119 @@
+@startuml WORKFLOW_DEPENDENCIES
+!theme plain
+
+title Module Dependency Graph - Decoupled Architecture
+
+package "Core Production Modules" <<prod>> {
+    component [CFGParser] as parser
+    component [DLMSDecoder] as decoder
+    component [ScaleFactorManager] as scaler
+    component [TimestampParser] as timer
+    component [Models] as models
+}
+
+package "Optional Testing Module" <<test>> {
+    component [CFGValidator] as validator
+}
+
+package "External Dependencies" <<ext>> {
+    component [openpyxl] as openpyxl_lib
+    component [JSON\n(stdlib)] as json_lib
+}
+
+package "Data Inputs" <<prod>> {
+    component [CFG File] as cfg
+    component [Config JSON] as config
+    component [Excel File\n(Test Only)] as excel
+}
+
+package "Data Outputs" <<prod>> {
+    component [MeasurementSet] as output
+}
+
+' Core dependencies
+cfg --> parser: ""
+config --> scaler: ""
+parser --> decoder: ""
+parser --> scaler: ""
+parser --> timer: ""
+parser --> models: ""
+decoder --> models: ""
+scaler --> models: ""
+
+' Output
+models --> output: ""
+
+' Testing dependencies (dashed - optional)
+excel -.-> validator: ""
+output -.-> validator: ""
+validator -.-> openpyxl_lib: ""
+
+' JSON output
+output --> json_lib: ""
+
+' Styling - use packages for coloring, not component assignments
+skinparam componentStyle rectangle
+skinparam packageBackgroundColor #F0F0F0
+skinparam packageBorderColor #333333
+
+' Production package colored green
+skinparam packageBackgroundColor<<prod>> #90EE90
+' Testing package colored pink
+skinparam packageBackgroundColor<<test>> #FFB6C6
+' External package colored blue
+skinparam packageBackgroundColor<<ext>> #87CEEB
+
+note right of parser
+    **Orchestrator**
+    Coordinates all modules
+    No Excel dependency
+end note
+
+note right of decoder
+    **Standalone Utility**
+    DLMS decoding logic
+    Reusable, testable
+end note
+
+note right of scaler
+    **Standalone Utility**
+    Scale factor application
+    Configuration-driven
+end note
+
+note right of validator
+    **Optional Module**
+    Only for testing/QA
+    Not in production path
+end note
+
+note bottom of output
+    All data serializable to JSON
+    Ready for:
+    • FastAPI endpoints
+    • Database storage
+    • File export
+end note
+
+note left of openpyxl_lib
+    Production does NOT
+    depend on this
+
+    Only testing does
+end note
+
+legend right
+    **Key Characteristics:**
+    • Core modules have NO external dependencies
+    • Only internal imports
+    • Validator is completely optional
+    • Clean separation of concerns
+    • Easy to test in isolation
+
+    **Deployment:**
+    • Production: Use core only
+    • Testing: Add validator
+    • Development: Use both
+end legend
+
+@enduml

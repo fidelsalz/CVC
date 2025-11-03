@@ -1,0 +1,40 @@
+@startuml hexagon_sequence
+actor User
+participant main as "main.py"
+participant adapter as "ArrayMeterReadingAdapter"
+participant usecase as "MeterReadingUseCase"
+participant input_port as "MeterReadingInputPort"
+
+User -> main: Run application
+main -> adapter: Initialize with array data
+adapter --> main: Instance created
+
+main -> adapter: get_all_readings()
+adapter --> main: List[MeterReading]
+
+main -> usecase: Initialize with adapter
+usecase --> main: Instance created
+
+main -> usecase: consume_readings(readings)
+activate usecase
+
+loop for each reading
+  usecase -> input_port: process_reading(reading)
+  input_port -> adapter: Validate reading
+  adapter --> input_port: Valid/Invalid
+
+  alt Reading is valid
+    input_port -> usecase: Continue processing
+    usecase -> usecase: Calculate avg current
+    usecase -> usecase: Log reading data
+  else Reading is invalid
+    input_port -> usecase: Raise ValueError
+  end
+end
+
+usecase --> main: Completed
+deactivate usecase
+
+main -> User: Display summary
+
+@enduml

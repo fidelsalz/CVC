@@ -1,0 +1,43 @@
+@startuml timing_diagram
+!theme plain
+skinparam backgroundColor #F5F5F5
+
+' Timing Diagram: Async CSV Import Execution
+' Shows how components interact over time with state changes
+
+participant mainCoro as "Main Coroutine"
+participant csvAdapter as "CSV Adapter"
+participant mapperObj as "Mapper"
+participant fileSys as "File System"
+
+mainCoro -> csvAdapter: connect()
+note over csvAdapter,fileSys: ~50ms - Open CSV file
+
+csvAdapter -> csvAdapter: is busy
+fileSys -> fileSys: is busy
+
+mainCoro -> csvAdapter: receive_batch(500)
+note over csvAdapter,fileSys: ~200ms - Read 500 rows\n~100ms - Parse rows
+
+csvAdapter -> mainCoro: list[PowerReading]
+
+mapperObj -> mapperObj: is busy
+note over mainCoro,mapperObj: ~300ms - Map & process 500 readings
+
+mainCoro -> csvAdapter: receive_batch(500)
+note over csvAdapter,fileSys: ~200ms - Read next batch\n~100ms - Parse rows
+
+csvAdapter -> mainCoro: list[PowerReading]
+
+note over mainCoro,mapperObj: ~300ms - Process batch
+
+note over csvAdapter: ~10ms - EOF reached
+
+mainCoro -> csvAdapter: disconnect()
+note over csvAdapter,fileSys: ~50ms - Close file
+
+csvAdapter -> csvAdapter: is idle
+fileSys -> fileSys: is idle
+mainCoro -> mainCoro: is idle
+
+@enduml

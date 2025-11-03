@@ -1,0 +1,87 @@
+@startuml sequence_diagram
+!theme plain
+skinparam backgroundColor #F5F5F5
+
+participant User
+participant Main
+participant DI as "Dependency\nInjection"
+participant Adapter as "PowerReadingCSV\nAdapter"
+participant Handler as "ImportPowerReadings\nHandler"
+participant Mapper as "PowerReading\nMapper"
+participant Result as "Result\nObject"
+
+User -> Main: Run example_import_power_readings.py
+Main -> Main: Load sys.path and imports
+
+Main -> DI: Create adapter\nPowerReadingCSVAdapter(file_path)
+DI --> Adapter: new instance
+Adapter --> DI: return adapter
+
+Main -> DI: Create handler\nImportPowerReadingsHandler(adapter)
+DI --> Handler: new instance with dependency
+Handler --> DI: return handler
+
+Main -> Main: Create command\nImportPowerReadingsCommand(...)
+Main --> Main: command ready
+
+Main -> Handler: handle(command)
+activate Handler
+
+Handler -> Adapter: connect()
+Adapter -> Adapter: open CSV file
+Adapter -> Adapter: create DictReader
+Adapter --> Handler: ready
+
+loop until stream exhausted
+
+Handler -> Adapter: receive_batch(limit=500)
+Adapter -> Adapter: read up to 500 rows
+Adapter -> Adapter: parse each row\nto PowerReading
+Adapter --> Handler: list[PowerReading]
+
+alt batch is empty
+    Handler -> Handler: break (stream exhausted)
+else batch has data
+
+    loop for each reading in batch
+
+        Handler -> Mapper: to_dto(reading)
+        Mapper -> Mapper: convert PowerReading\nto PowerReadingDTO
+        Mapper --> Handler: PowerReadingDTO
+
+        Handler -> Handler: _process_reading(dto)
+        Note right of Handler: extensible:\nvalidate, persist, etc.
+
+        alt success
+            Handler -> Result: successful_readings += 1
+        else error
+            Handler -> Result: failed_readings += 1
+            Handler -> Result: errors.append(error)
+        end
+
+        Handler -> Result: total_readings += 1
+
+    end
+
+end
+
+end
+
+Handler -> Adapter: disconnect()
+Adapter -> Adapter: close CSV file
+Adapter --> Handler: ready
+
+Handler --> Result: return ImportPowerReadingsResult
+Result --> Handler: result
+
+deactivate Handler
+Handler --> Main: result
+
+Main -> Main: Print result.total_readings
+Main -> Main: Print result.successful_readings
+Main -> Main: Print result.failed_readings
+Main -> Main: Print result.errors[:10]
+
+Main -> User: Exit with status
+
+@enduml

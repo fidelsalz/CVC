@@ -1,0 +1,42 @@
+# MSR File Processing Log
+
+**Generated:** 2025-10-31 18:21:38
+
+**Summary:**
+- Files Processed: 11
+- Errors: 0
+- Output Directory: csv
+
+## Processing Details
+
+| Timestamp | Level | File | Message |
+|-----------|-------|------|----------|
+| 2025-10-31 18:21:38 | INFO | A3R 1234567890 20241101142626.msr | Meter: 1483408211, Reading ID: 14834082, Timestamp: 110124092601 |
+| 2025-10-31 18:21:38 | SUCCESS | A3R 1234567890 20241101142626.msr | Generated readings CSV with 474 records -> A3R 1234567890 20241101142626.csv |
+| 2025-10-31 18:21:38 | INFO | A3R DV-536 SOLDEVILLACUR 20241104195241.msr | Meter: DV-536, Reading ID: 13443734, Timestamp: 110424145201 |
+| 2025-10-31 18:21:38 | SUCCESS | A3R DV-536 SOLDEVILLACUR 20241104195241.msr | Generated readings CSV with 234 records -> A3R DV-536 SOLDEVILLACUR 20241104195241.csv |
+| 2025-10-31 18:21:38 | INFO | A3R DV-857 BUENOS MUCHAC 20241101162203.msr | Meter: DV-857, Reading ID: 16223932, Timestamp: 110124112201 |
+| 2025-10-31 18:21:38 | SUCCESS | A3R DV-857 BUENOS MUCHAC 20241101162203.msr | Generated readings CSV with 473 records -> A3R DV-857 BUENOS MUCHAC 20241101162203.csv |
+| 2025-10-31 18:21:38 | INFO | A3R PV-148 20241104182054.msr | Meter: 1408858811, Reading ID: 14088588, Timestamp: 110424132001 |
+| 2025-10-31 18:21:38 | SUCCESS | A3R PV-148 20241104182054.msr | Generated readings CSV with 478 records -> A3R PV-148 20241104182054.csv |
+| 2025-10-31 18:21:38 | INFO | A3R PV-44 ASV 20241104201359.msr | Meter: 1048337311, Reading ID: 10483373, Timestamp: 110424151301 |
+| 2025-10-31 18:21:38 | SUCCESS | A3R PV-44 ASV 20241104201359.msr | Generated readings CSV with 481 records -> A3R PV-44 ASV 20241104201359.csv |
+| 2025-10-31 18:21:38 | INFO | A3R PV-479 20241104155205.msr | Meter: 1742230411, Reading ID: 17422304, Timestamp: 110424105201 |
+| 2025-10-31 18:21:38 | SUCCESS | A3R PV-479 20241104155205.msr | Generated readings CSV with 481 records -> A3R PV-479 20241104155205.csv |
+| 2025-10-31 18:21:38 | INFO | A3R PV-488 20241104151123.msr | Meter: 1741676911, Reading ID: 17416769, Timestamp: 110424101101 |
+| 2025-10-31 18:21:38 | SUCCESS | A3R PV-488 20241104151123.msr | Generated readings CSV with 481 records -> A3R PV-488 20241104151123.csv |
+| 2025-10-31 18:21:38 | INFO | A3R PV-535 AGROVICTORIA 20241104154510.msr | Meter: PV-535, Reading ID: 15966636, Timestamp: 110424104501 |
+| 2025-10-31 18:21:38 | SUCCESS | A3R PV-535 AGROVICTORIA 20241104154510.msr | Generated readings CSV with 481 records -> A3R PV-535 AGROVICTORIA 20241104154510.csv |
+| 2025-10-31 18:21:38 | INFO | A3R PV-850 BUENOS MUCHAC 20241101161626.msr | Meter: PV-850, Reading ID: 16719897, Timestamp: 110124111601 |
+| 2025-10-31 18:21:38 | SUCCESS | A3R PV-850 BUENOS MUCHAC 20241101161626.msr | Generated readings CSV with 473 records -> A3R PV-850 BUENOS MUCHAC 20241101161626.csv |
+| 2025-10-31 18:21:38 | INFO | A3R PV-96 SACRAMENTO 20241104120749.msr | Meter: PV-96, Reading ID: 10483384, Timestamp: 110424070701 |
+| 2025-10-31 18:21:38 | SUCCESS | A3R PV-96 SACRAMENTO 20241104120749.msr | Generated readings CSV with 481 records -> A3R PV-96 SACRAMENTO 20241104120749.csv |
+| 2025-10-31 18:21:38 | INFO | A3R PV-98 20241104130634.msr | Meter: 1622562211, Reading ID: 16225622, Timestamp: 110424080601 |
+| 2025-10-31 18:21:38 | SUCCESS | A3R PV-98 20241104130634.msr | Generated readings CSV with 478 records -> A3R PV-98 20241104130634.csv |
+
+## Notes
+
+- Each MSR file is processed to extract 15-minute interval metering data
+- Parameters extracted using SKAT-315E meter specification
+- Unsigned integer parsing with proper scale factors applied
+- Voltage: 0.01 scale, Current: 1/1800 scale, Power: 0.001 scale

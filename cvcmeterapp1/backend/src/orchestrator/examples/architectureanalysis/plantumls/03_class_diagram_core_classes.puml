@@ -1,0 +1,107 @@
+@startuml class_diagram
+!theme plain
+skinparam backgroundColor #F5F5F5
+
+abstract class PowerReadingInputPort {
+    {abstract} +receive_reading(): Optional[PowerReading]
+    {abstract} +receive_batch(limit: int): list[PowerReading]
+    {abstract} +connect(): None
+    {abstract} +disconnect(): None
+}
+
+exception PowerReadingReceiveError
+
+class PowerReadingCSVAdapter {
+    -file_path: str
+    -encoding: str
+    -timeout: float
+    -_reader: Optional[DictReader]
+    -_file_handle: Optional[TextIO]
+
+    +__init__(file_path, encoding, timeout)
+    +connect()
+    +disconnect()
+    +receive_reading(): Optional[PowerReading]
+    +receive_batch(limit): list[PowerReading]
+    -_parse_row(row): Optional[PowerReading]
+}
+
+class PowerReading {
+    +sr: int
+    +timestamp: datetime
+    +profile: str
+    +p_imported: float
+    +q_imported: float
+    +p_exported: float
+    +q_exported: float
+}
+
+class PowerReadingDTO {
+    +sr: int
+    +timestamp: str
+    +profile: str
+    +p_imported: float
+    +q_imported: float
+    +p_exported: float
+    +q_exported: float
+}
+
+class ImportPowerReadingsCommand {
+    +file_path: str
+    +batch_size: int = 100
+    +verbose: bool = False
+    +max_readings: Optional[int] = None
+}
+
+class ImportPowerReadingsResult {
+    +total_readings: int
+    +successful_readings: int
+    +failed_readings: int
+    +errors: list[str]
+    +is_success: bool
+}
+
+class ImportPowerReadingsHandler {
+    -input_port: PowerReadingInputPort
+    -mapper: PowerReadingMapper
+
+    +__init__(input_port: PowerReadingInputPort)
+    +handle(command: ImportPowerReadingsCommand): ImportPowerReadingsResult
+    -_import_in_batches(command, result): None
+    -_process_reading(dto: PowerReadingDTO): None
+    +import_single_reads(command): ImportPowerReadingsResult
+}
+
+class PowerReadingMapper {
+    +to_dto(domain: PowerReading): PowerReadingDTO
+    +to_domain(dto: PowerReadingDTO): PowerReading
+    +batch_to_dto(batch: list[PowerReading]): list[PowerReadingDTO]
+    +batch_to_domain(batch: list[PowerReadingDTO]): list[PowerReading]
+}
+
+class Settings {
+    +app_name: str
+    +debug: bool
+    +log_level: str
+    +database_url: str
+    +redis_url: str
+
+    {static} +get_settings(): Settings
+}
+
+PowerReadingCSVAdapter --|> PowerReadingInputPort
+PowerReadingCSVAdapter ..> PowerReading : creates
+PowerReadingCSVAdapter ..> PowerReadingReceiveError : throws
+
+PowerReadingInputPort --> PowerReading
+PowerReadingInputPort ..> PowerReadingReceiveError
+
+ImportPowerReadingsHandler --> PowerReadingInputPort : depends on
+ImportPowerReadingsHandler --> ImportPowerReadingsCommand : consumes
+ImportPowerReadingsHandler --> ImportPowerReadingsResult : produces
+ImportPowerReadingsHandler --> PowerReadingMapper : uses
+
+PowerReadingMapper --> PowerReading : converts
+PowerReadingMapper --> PowerReadingDTO : converts
+
+@enduml

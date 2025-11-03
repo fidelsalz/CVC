@@ -1,0 +1,66 @@
+@startuml interaction_diagram
+!theme plain
+skinparam backgroundColor #F5F5F5
+
+participant Handler
+participant Adapter
+participant Mapper
+participant Logger
+
+Handler -> Adapter: connect()
+activate Adapter
+Adapter -> Adapter: validate file exists
+alt file not found
+    Adapter -> Logger: error("CSV file not found")
+    Adapter --> Handler: PowerReadingReceiveError
+    Handler -> Logger: error("Cannot connect to adapter")
+else file exists
+    Adapter --> Handler: ready
+end
+deactivate Adapter
+
+Handler -> Adapter: receive_batch(limit=500)
+activate Adapter
+Adapter -> Adapter: read 500 rows
+loop for each row
+    Adapter -> Adapter: _parse_row(row)
+    alt parse error
+        Adapter -> Logger: warning("Invalid row format")
+        note over Adapter: skip row, continue
+    else valid
+        Adapter -> Adapter: create PowerReading
+    end
+end
+Adapter --> Handler: list[PowerReading]
+deactivate Adapter
+
+Handler -> Handler: process batch
+loop for each reading
+    Handler -> Mapper: to_dto(reading)
+    activate Mapper
+    Mapper -> Mapper: validate data
+    alt validation failed
+        Mapper -> Logger: error("Invalid data")
+        Mapper --> Handler: exception
+    else valid
+        Mapper --> Handler: PowerReadingDTO
+    end
+    deactivate Mapper
+
+    alt mapping error
+        Handler -> Logger: error("Mapping failed for reading")
+        Handler -> Handler: failed_readings += 1
+    else success
+        Handler -> Handler: process_reading(dto)
+        Handler -> Handler: successful_readings += 1
+    end
+end
+
+Handler -> Adapter: disconnect()
+activate Adapter
+Adapter -> Adapter: close file
+Adapter -> Logger: info("CSV adapter disconnected")
+Adapter --> Handler: ready
+deactivate Adapter
+
+@enduml

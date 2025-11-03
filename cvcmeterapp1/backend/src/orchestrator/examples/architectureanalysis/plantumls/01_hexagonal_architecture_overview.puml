@@ -1,0 +1,84 @@
+@startuml hexagonal_architecture
+!theme plain
+skinparam backgroundColor #F5F5F5
+
+' Define stereotypes for architecture layers
+skinparam packageBackgroundColor<<external>> #FFE6E6
+skinparam packageBackgroundColor<<adapter>> #E6F3FF
+skinparam packageBackgroundColor<<port>> #FFF4E6
+skinparam packageBackgroundColor<<hexagon>> #E6FFE6
+skinparam packageBackgroundColor<<infra>> #F0E6FF
+skinparam packageBorderColor<<external>> #CC0000
+skinparam packageBorderColor<<adapter>> #0066CC
+skinparam packageBorderColor<<port>> #FF9900
+skinparam packageBorderColor<<hexagon>> #00CC00
+skinparam packageBorderColor<<infra>> #6600CC
+
+package "EXTERNAL SYSTEMS" <<external>> {
+    component "CSV Files" as extCSVFiles
+    component "REST APIs" as extRestAPIs
+    component "Kafka" as extKafka
+}
+
+package "ADAPTERS (Inbound)" <<adapter>> {
+    component "PowerReadingCSVAdapter" as adapterCSV
+    component "VIReadingCSVAdapter" as adapterVI
+    component "REST Adapter (future)" as adapterREST
+    component "Kafka Adapter (future)" as adapterKafka
+}
+
+package "PORTS (Interfaces)" <<port>> {
+    component "PowerReadingInputPort" as portPower
+    component "VIReadingInputPort" as portVI
+    component "Output Ports (future)" as portOutput
+}
+
+package "HEXAGON: hexagon_readings" <<hexagon>> {
+    package "Application Layer" {
+        component "ImportPowerReadingsHandler" as hexHandler
+        component "PowerReadingMapper" as hexMapper
+        component "PowerReadingDTO" as hexDTO
+    }
+
+    package "Domain Layer" {
+        component "PowerReading (model)" as hexPowerModel
+        component "VIReadings (model)" as hexVIModel
+    }
+}
+
+package "INFRASTRUCTURE" <<infra>> {
+    component "Settings" as infraSettings
+    component "Logging" as infraLogging
+    component "Config" as infraConfig
+}
+
+package "ORCHESTRATOR" <<infra>> {
+    component "CompositionRoot" as orchRoot
+    component "DependencyInjection" as orchDI
+}
+
+extCSVFiles --> adapterCSV
+extRestAPIs --> adapterREST
+extKafka --> adapterKafka
+
+adapterCSV .|> portPower : implements
+adapterVI .|> portVI : implements
+adapterREST .|> portPower : implements
+adapterKafka .|> portPower : implements
+
+portPower --> hexHandler
+portVI --> hexHandler
+
+hexHandler --> hexMapper
+hexMapper --> hexPowerModel
+hexMapper --> hexDTO
+
+orchRoot --> adapterCSV
+orchRoot --> hexHandler
+orchRoot --> infraSettings
+orchRoot --> infraLogging
+
+orchDI -.-> hexHandler : provides
+orchDI -.-> adapterCSV : provides
+
+@enduml

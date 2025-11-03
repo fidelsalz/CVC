@@ -1,0 +1,52 @@
+@startuml DeploymentArchitecture
+
+skinparam packageBackgroundColor<<webServer>> #E3F2FD
+skinparam packageBackgroundColor<<apiServer>> #F3E5F5
+skinparam packageBackgroundColor<<appServer>> #E8F5E9
+skinparam packageBackgroundColor<<dbCluster>> #FCE4EC
+skinparam packageBackgroundColor<<external>> #FFEBEE
+
+package "Web Server" <<webServer>> {
+  component "SvelteKit Frontend" as Frontend
+}
+
+package "API Server" <<apiServer>> {
+  component "FastAPI Gateway" as Gateway
+}
+
+package "Application Server" <<appServer>> {
+  component "Meter Data Hexagon" as DataHexagon
+  component "Meter Management Hexagon" as MgmtHexagon
+}
+
+package "Database Cluster" <<dbCluster>> {
+  database "Time-Series DB\n(InfluxDB)" as TSDB
+  database "Relational DB\n(PostgreSQL)" as RDB
+}
+
+package "External Systems" <<external>> {
+  component "Meter Devices" as Meters
+  component "Monitoring" as Monitoring
+}
+
+Frontend --> Gateway : HTTP/HTTPS
+Gateway --> DataHexagon : Internal API
+Gateway --> MgmtHexagon : Internal API
+
+DataHexagon --> TSDB : High-frequency writes
+MgmtHexagon --> RDB : Transactional operations
+
+Meters --> DataHexagon : Measurement streams
+Meters --> MgmtHexagon : Status updates
+
+Gateway --> Monitoring : Metrics & Logs
+DataHexagon --> Monitoring : Business metrics
+MgmtHexagon --> Monitoring : Device metrics
+
+cloud "Internet"
+
+note on link
+  All external communication
+  goes through Gateway
+end note
+@enduml

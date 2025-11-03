@@ -1,0 +1,100 @@
+@startuml component_diagram
+!theme plain
+skinparam backgroundColor #F5F5F5
+
+package "External Sources" {
+    component "CSV File\n(perfil1-test.csv)" as csv_file
+    component "REST API\n(future)" as rest_api
+    component "Kafka Topic\n(future)" as kafka_topic
+}
+
+package "Adapter Layer" {
+    component "PowerReadingCSVAdapter" as csv_adapter {
+        port "file I/O" as csv_io
+        port "stream" as csv_stream
+    }
+    component "VIReadingCSVAdapter" as vi_adapter
+    component "Future Adapters" as future_adapters
+}
+
+package "Port Layer" {
+    component "PowerReadingInputPort\n(ABC)" as power_input_port {
+        port "receive_reading()" as recv_single
+        port "receive_batch(limit)" as recv_batch
+        port "connect()" as connect
+        port "disconnect()" as disconnect
+    }
+    component "VIReadingInputPort\n(ABC)" as vi_input_port
+    component "Future Output Ports" as future_ports
+}
+
+package "Hexagon: hexagon_readings" {
+    package "Application Layer" {
+        component "ImportPowerReadingsHandler" as handler {
+            port "handle(command)" as handle_port
+            port "dependency: InputPort" as handler_dep
+        }
+        component "PowerReadingMapper" as mapper {
+            port "to_dto(domain)" as to_dto
+            port "to_domain(dto)" as to_domain
+        }
+        component "DTO Objects" as dtos {
+            component "PowerReadingDTO" as power_dto
+        }
+    }
+
+    package "Domain Layer" {
+        component "Domain Models" as models {
+            component "PowerReading" as power_reading
+            component "VIReadings" as vi_reading
+        }
+    }
+}
+
+package "Infrastructure Layer" {
+    component "Settings\n(config/settings.py)" as settings {
+        port "get_settings()" as get_settings
+    }
+    component "Logging Setup\n(logging/setup.py)" as log_setup {
+        port "setup_logging()" as setup_log
+    }
+    component "Configuration" as infra_config
+}
+
+package "Orchestrator Layer" {
+    component "CompositionRoot\n(composition_root.py)" as root {
+        port "bootstrap_app()" as bootstrap
+    }
+    component "DependencyInjection\n(dependency_injection.py)" as di {
+        port "create_adapter()" as create_adapter
+        port "create_handler()" as create_handler
+    }
+}
+
+csv_file -.-> csv_adapter
+rest_api -.-> future_adapters
+kafka_topic -.-> future_adapters
+
+csv_adapter -down- power_input_port
+vi_adapter -down- vi_input_port
+
+csv_io -up-> csv_file
+csv_stream -right-> power_input_port
+
+power_input_port --> handler_dep
+handler --> mapper
+mapper --> power_reading
+mapper --> power_dto
+
+settings --> infra_config
+log_setup --> infra_config
+
+root --> csv_adapter
+root --> handler
+root --> settings
+root --> log_setup
+
+di -.-> csv_adapter
+di -.-> handler
+
+@enduml

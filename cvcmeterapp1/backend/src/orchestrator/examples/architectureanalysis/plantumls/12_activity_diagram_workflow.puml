@@ -1,0 +1,56 @@
+@startuml activity_diagram
+!theme plain
+skinparam backgroundColor #F5F5F5
+
+start
+
+:User runs example script;
+:Create PowerReadingCSVAdapter;
+:Create ImportPowerReadingsHandler;
+:Create ImportPowerReadingsCommand;
+
+:Call handler.handle(command);
+
+:Open CSV file;
+
+while (Stream not exhausted?)
+    :Read batch from adapter\n(up to batch_size readings);
+
+    if (batch empty?) then (yes)
+        break
+    else (no)
+        :For each reading in batch:;
+
+        while (More readings in batch?)
+            :Map PowerReading to DTO;
+            :Process reading;
+
+            if (Processing successful?) then (yes)
+                :Increment successful count;
+            else (no)
+                :Increment failed count;
+                :Add to errors list;
+            endif
+
+            :Move to next reading;
+        endwhile
+    endif
+endwhile
+
+:Close CSV file;
+:Return ImportPowerReadingsResult;
+:Print results:;
+:- total_readings;
+:- successful_readings;
+:- failed_readings;
+:- errors;
+
+if (result.is_success?) then (yes)
+    :Exit with code 0;
+else (no)
+    :Exit with code 1;
+endif
+
+stop
+
+@enduml
